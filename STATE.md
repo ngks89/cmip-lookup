@@ -2,6 +2,7 @@
 
 ## Progress
 
+- 14 Dec 2026: pushed `7450a8f` (seven sources, separate entries per project, CMIP6 table lines); workflow succeeded and `checks/check_live_site.py` passed on the live site.
 - 14 Dec 2026: pushed `f2c3284` to `main` (user asked); workflow run succeeded and https://ngks89.github.io/cmip-lookup/ matches the local build.
 - 14 Dec 2026: build script, page, workflow, README and checks written; build and checks pass on the pinned CMIP7-CVs commit and on the latest `main`.
 
