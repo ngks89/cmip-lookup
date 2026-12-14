@@ -169,8 +169,9 @@ conda-meta/
 # Rope project settings
 .ropeproject
 
-# mkdocs/Zensical documentation
-/site
+# Cloned source repos and generated index (CC BY 4.0 data: never commit)
+/sources/
+/site/data/
 
 # mypy
 .mypy_cache/
