@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CMIP7 vocabulary lookup</title>
+<title>CMIP vocabulary lookup</title>
 <style>
   :root{color-scheme:light dark;--line:#8886;--soft:#8881}
   *{box-sizing:border-box}
@@ -12,6 +12,9 @@
   h1 a{color:inherit;text-decoration:none}
   h2{font-size:1.2rem;margin:0}
   h3{font-size:1rem;margin:1rem 0 .3rem}
+  nav{display:flex;gap:.3rem;border-bottom:1px solid var(--line);margin-bottom:.8rem}
+  nav a{padding:.3rem .9rem;border:1px solid transparent;border-radius:6px 6px 0 0;text-decoration:none;color:inherit}
+  nav a[aria-current]{border-color:var(--line);border-bottom-color:transparent;background:var(--soft);font-weight:600}
   form{display:flex;gap:.5rem}
   input[type=search]{flex:1;min-width:0}
   input,select,button{font:inherit;padding:.4rem .6rem}
@@ -37,7 +40,11 @@
 </head>
 <body>
 <header>
-  <h1><a href="./">CMIP7 vocabulary lookup</a></h1>
+  <h1><a href="./">CMIP vocabulary lookup</a></h1>
+  <nav>
+    <a href="./" id="tab-search">Search</a>
+    <a href="?tab=contents" id="tab-contents">Contents</a>
+  </nav>
   <form id="search" role="search">
     <input type="search" id="query" aria-label="Search" placeholder="tas, tas_tavg-h2m-hm-is, mon, historical ..." autocomplete="off" autocapitalize="off" spellcheck="false">
     <button>Search</button>
@@ -310,15 +317,19 @@ function searchView(query){
 
 function homeView(){
   const examples=['tas','tas_tavg-h2m-hm-is','atmos.tas.tavg-h2m-hm-is.mon.grl','mon','historical'];
+  return el('p',null,'Type a variable, branded variable, compound name, frequency, experiment or label. Examples: ',
+    examples.flatMap((example,i)=>[i?', ':'',queryLink(example)]));
+}
+
+// How many entries each vocabulary holds, and from which projects
+function contentsView(){
   const rows=Object.entries(index.vocab).map(([vocab,records])=>{
     const entries=Object.values(records);
     const counts=Object.keys(PROJECTS).map(project=>entries.filter(entry=>entry.src.includes(project)).length);
     const universeOnly=entries.filter(entry=>!projectsOf(entry).length).length;
     return [title(vocab),...[entries.length,...counts,universeOnly].map(String)];
   });
-  return [el('p',null,'Type a variable, branded variable, compound name, frequency, experiment or label. Examples: ',
-      examples.flatMap((example,i)=>[i?', ':'',queryLink(example)])),
-    table(['vocabulary','entries',...Object.values(PROJECTS),'universe only'],rows)];
+  return table(['vocabulary','entries',...Object.values(PROJECTS),'universe only'],rows);
 }
 
 // ---------- filters (reverse questions) ----------
@@ -379,13 +390,16 @@ function render(){
   const parameters=new URLSearchParams(location.search);
   const query=(parameters.get('q')||'').trim();
   const chosen=[...parameters].filter(([key,value])=>value&&(FILTERS.includes(key)||key==='cmip7'));
-  const view=query?searchView(query):chosen.length?filterView(chosen):homeView();
+  const contents=parameters.get('tab')==='contents';
+  const view=contents?contentsView():query?searchView(query):chosen.length?filterView(chosen):homeView();
+  document.getElementById('tab-search').toggleAttribute('aria-current',!contents);
+  document.getElementById('tab-contents').toggleAttribute('aria-current',contents);
   document.getElementById('results').replaceChildren(...[view].flat(Infinity).filter(Boolean));
   document.getElementById('query').value=query;
   document.getElementById('suggestions').replaceChildren();
   document.getElementById('filter-panel').open=chosen.length>0;
   showChosenFilters(parameters);
-  document.title=(query?query+' - ':'')+'CMIP7 vocabulary lookup';
+  document.title=(query?query+' - ':'')+'CMIP vocabulary lookup';
 }
 
 function go(url){

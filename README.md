@@ -1,7 +1,7 @@
 # cmip-lookup
 
-A static lookup page for the CMIP7 controlled vocabularies, with CMIP6,
-CMIP6Plus and model documentation beside them. Type a variable (`tas`), a
+A static lookup page for the CMIP controlled vocabularies (CMIP7, CMIP6Plus
+and CMIP6) and model documentation. Type a variable (`tas`), a
 branded variable (`tas_tavg-h2m-hm-is`), a compound name
 (`atmos.tas.tavg-h2m-hm-is.mon.grl`), a frequency, an experiment, a model or a
 label and it shows the official record, with links to the source files at the

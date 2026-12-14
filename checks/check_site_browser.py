@@ -104,6 +104,19 @@ for query,expected in queries.items():
     driver.save_full_page_screenshot(str(screenshot_dir/f'wide_{query}.png'))
 
 print('\n--- links, footer, suggestions, navigation and filters')
+open_page(driver,site,'')
+heading=driver.find_element(By.TAG_NAME,'h1').text
+check('title and heading',[driver.title,heading]==['CMIP vocabulary lookup']*2,[driver.title,heading])
+tables=len(driver.find_elements(By.CSS_SELECTOR,'#results table'))
+check('front page has no counts table',tables==0,f'{tables} tables')
+driver.find_element(By.LINK_TEXT,'Contents').click()
+rows=len(driver.find_elements(By.CSS_SELECTOR,'#results tbody tr'))
+check('Contents tab lists every vocabulary',rows==len(index['vocab']) and driver.current_url.endswith('?tab=contents'),
+      f'{rows} rows, {len(index["vocab"])} vocabularies, {driver.current_url}')
+driver.save_full_page_screenshot(str(screenshot_dir/'wide_contents.png'))
+driver.find_element(By.LINK_TEXT,'Search').click()
+tables=len(driver.find_elements(By.CSS_SELECTOR,'#results table'))
+check('Search tab returns to the front page',tables==0 and driver.current_url.endswith('/site/'),driver.current_url)
 open_page(driver,site,'?q=historical')
 cards={card.find_element(By.TAG_NAME,'h2').text:card.text for card in driver.find_elements(By.TAG_NAME,'article')}
 check('historical (CMIP7) and historical (CMIP6) are separate entries with their own end',
@@ -174,7 +187,7 @@ Select(driver.find_element(By.NAME,'horizontal_label')).select_by_value('hm')
 check('choosing a filter updates the URL','horizontal_label=hm' in driver.current_url,driver.current_url)
 
 print(f'\n--- phone width ({PHONE_WIDTH} px, in a frame)')
-for search in ('','?q=access-esm1-6','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?realm=atmos&frequency=mon'):
+for search in ('','?tab=contents','?q=access-esm1-6','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?realm=atmos&frequency=mon'):
     driver.get(site)
     wait_for_page(driver)
     driver.execute_script('document.body.style.padding="0";document.body.innerHTML="";'

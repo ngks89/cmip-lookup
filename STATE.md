@@ -8,6 +8,7 @@
 
 ## Decisions
 
+- 14 Dec 2026: title is "CMIP vocabulary lookup", and the counts table moved to a "Contents" tab (`?tab=contents`) (user: more than CMIP7 is covered; the table adds little on the front page).
 - 14 Dec 2026: projects that disagree get separate entries (user). Two projects share an entry only if the later one states every field the first shows with the same value (`type` and JSON-LD keys aside); fields it adds are listed under its name.
 - 14 Dec 2026: CMIP6 table lines ("monthly means of ...") come from PCMDI/cmip6-cmor-tables, a seventh source (user asked `Amon` to say this; the CVs hold only the name). Realm codes are put into words in the page.
 - 14 Dec 2026: push everything, including EMD, which states no licence (user, after being told).
