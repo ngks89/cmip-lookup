@@ -1,0 +1,18 @@
+# State
+
+## Progress
+
+- 14 Dec 2026: build script, page, workflow, README and checks written; build and checks pass on the pinned CMIP7-CVs commit and on the latest `main`. Not pushed; Pages not enabled.
+
+## Decisions
+
+- 14 Dec 2026: push to `main` builds the refs in `sources.json` (CMIP7-CVs pinned); only the weekly run forces latest `main`. Reason: the instruction pins "for development and testing" and names latest `main` for the schedule only. Open: whether to set `cvs` to `main` before first deploy.
+- 14 Dec 2026: vocabularies indexed are those listed in `sources.json`. Added to the ones asked for: `activity` and `data_coordinate` (experiments and dimensions refer to them), `source` and `institution` (common lookups). `grid_label`, grid and file-name vocabularies left out.
+- 14 Dec 2026: one `index.json` (5 MB, 0.43 MB gzipped), not split.
+- 14 Dec 2026: universe values that CMIP7-CVs overrides are kept in the index and shown, so source fields stay visible unchanged.
+- 14 Dec 2026: compound names are read as `table.variable.branding.frequency.region`; the first part is matched to `table`, not `realm` (10 land-ice names differ from their realm). Region is matched on `drs_name`, CMIP7 record first.
+- 14 Dec 2026: output goes to `site/data/`, not the current directory as in the exstorms style, because the page and the workflow need a fixed place.
+- 14 Dec 2026: Python 3.6 compatible, so the build runs with the system `python3`.
+- 14 Dec 2026: removed `/site` (mkdocs default) from `.gitignore`; it hid `site/index.html`.
+- 14 Dec 2026: GitHub user `ngks89` and repository `cmip-lookup` taken from the existing `origin` remote; the existing MIT `LICENSE` is kept.
+- 14 Dec 2026: `CLAUDE.md` and `CLAUDE_instruction.md` not committed (local paths and a private link; the repository will be public).
