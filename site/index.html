@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMIP7 vocabulary lookup</title>
+<style>
+  :root{color-scheme:light dark;--line:#8886;--soft:#8881}
+  *{box-sizing:border-box}
+  body{margin:0 auto;max-width:60rem;padding:1rem;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+  h1{font-size:1.4rem;margin:.2rem 0 .8rem}
+  h1 a{color:inherit;text-decoration:none}
+  h2{font-size:1.2rem;margin:0}
+  h3{font-size:1rem;margin:1rem 0 .3rem}
+  form{display:flex;gap:.5rem}
+  input[type=search]{flex:1;min-width:0}
+  input,select,button{font:inherit;padding:.4rem .6rem}
+  #suggestions{list-style:none;margin:0;padding:0}
+  #suggestions li{border-bottom:1px solid var(--line)}
+  #suggestions a{display:block;padding:.3rem .6rem}
+  details{margin:.6rem 0}
+  summary{cursor:pointer}
+  #filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem;padding-top:.5rem}
+  #filters select{width:100%}
+  article{border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;margin:1rem 0}
+  dl{display:grid;grid-template-columns:minmax(8rem,14rem) 1fr;gap:.2rem .8rem;margin:.6rem 0}
+  dt{font-weight:600}
+  dd{margin:0;white-space:pre-wrap}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;overflow-wrap:normal}
+  th,td{border-bottom:1px solid var(--line);padding:.3rem .6rem;text-align:left;vertical-align:top}
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 .4rem;font-size:.75rem;font-weight:600;white-space:nowrap;background:var(--soft)}
+  .note{opacity:.75}
+  footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:.8rem;font-size:.85rem}
+  @media (max-width:32rem){dl{grid-template-columns:1fr}dd{margin-bottom:.4rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="./">CMIP7 vocabulary lookup</a></h1>
+  <form id="search" role="search">
+    <input type="search" id="query" aria-label="Search" placeholder="tas, tas_tavg-h2m-hm-is, mon, historical ..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button>Search</button>
+  </form>
+  <ul id="suggestions"></ul>
+  <details id="filter-panel">
+    <summary>Filter branded variables</summary>
+    <div id="filters"></div>
+  </details>
+</header>
+<main id="results"><p>Loading ...</p></main>
+<footer>
+  <p>Content shown by this tool is derived from
+    <a href="https://github.com/WCRP-CMIP/WCRP-universe">WCRP-universe</a> and
+    <a href="https://github.com/WCRP-CMIP/CMIP7-CVs">CMIP7-CVs</a>, &copy; WCRP-CMIP, licensed
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    This tool reformats and merges it but does not change the source records.</p>
+  <p id="build"></p>
+</footer>
+<script>
+'use strict';
+
+const FILTERS=['realm','table','frequency','temporal_label','vertical_label','horizontal_label','area_label','region'];
+const LINKED_FIELDS=['activity','activity_id','area_label','compound_name','dimensions','experiments','frequency','horizontal_label',
+  'institution_id','organisation_id','parent_activity','parent_activity_id','parent_experiment','parent_experiment_id','realm',
+  'table_id','temporal_label','variable_entry','variable_root_name','vertical_label'];
+const REPO_OF={u:'universe',c:'cvs'};
+
+let index;
+const names=new Map();      // lower-case id or drs_name -> [{vocab,id}]
+const compounds=new Map();  // lower-case compound name -> branded variable id
+let suggestable=[];         // [{name,kind}]
+
+// ---------- lookup ----------
+
+const entryOf=hit=>index.vocab[hit.vocab][hit.id];
+const isCmip7=hit=>entryOf(hit).src.includes('c');
+const displayName=(vocab,id)=>index.vocab[vocab][id].data.drs_name||id;
+const title=vocab=>vocab.replaceAll('_',' ');
+
+function buildLookups(){
+  for(const [vocab,records] of Object.entries(index.vocab)){
+    for(const [id,entry] of Object.entries(records)){
+      const name=displayName(vocab,id);
+      for(const key of new Set([id.toLowerCase(),name.toLowerCase()])){
+        if(!names.has(key)) names.set(key,[]);
+        names.get(key).push({vocab,id});
+      }
+      suggestable.push({name,kind:title(vocab)});
+      for(const compound of entry.data.compound_name||[]){
+        compounds.set(compound.toLowerCase(),id);
+        suggestable.push({name:compound,kind:'compound name'});
+      }
+    }
+  }
+  suggestable.sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+// Record of one vocabulary called `name`, CMIP7 first
+function find(vocab,name){
+  const hits=(names.get(name.toLowerCase())||[]).filter(hit=>hit.vocab===vocab);
+  return hits.find(isCmip7)||hits[0];
+}
+
+function suggest(text,limit){
+  const wanted=text.toLowerCase();
+  const prefix=suggestable.filter(s=>s.name.toLowerCase().startsWith(wanted));
+  const inside=suggestable.filter(s=>s.name.toLowerCase().indexOf(wanted)>0);
+  return prefix.concat(inside).slice(0,limit);
+}
+
+// ---------- page elements (text is never parsed as HTML) ----------
+
+function el(tag,attributes,...children){
+  const node=document.createElement(tag);
+  for(const [key,value] of Object.entries(attributes||{})) node.setAttribute(key,value);
+  node.append(...children.flat(Infinity).filter(child=>child!==undefined&&child!==null));
+  return node;
+}
+
+const queryLink=(query,text=query)=>el('a',{href:'?q='+encodeURIComponent(query)},text);
+
+const table=(headings,rows)=>el('div',{class:'scroll'},el('table',null,
+  el('thead',null,el('tr',null,headings.map(h=>el('th',null,h)))),
+  el('tbody',null,rows.map(cells=>el('tr',null,cells.map(c=>el('td',null,c)))))));
+
+const badge=hit=>el('span',{class:'badge'},isCmip7(hit)?'CMIP7':'universe only');
+
+function valueNode(key,value){
+  if(value===null) return 'null';
+  if(Array.isArray(value)){
+    const items=value.flatMap((item,i)=>[i?', ':'',valueNode(key,item)]);
+    if(value.length<=20) return el('span',null,items);
+    return el('details',null,el('summary',null,`${value.length} items`),items);
+  }
+  if(typeof value==='object') return JSON.stringify(value);
+  const text=String(value);
+  if(/^https?:\/\/\S+$/.test(text)) return el('a',{href:text},text);
+  const known=names.has(text.toLowerCase())||compounds.has(text.toLowerCase());
+  return LINKED_FIELDS.includes(key)&&known?queryLink(text):text;
+}
+
+const fieldList=fields=>el('dl',null,Object.entries(fields).flatMap(
+  ([key,value])=>[el('dt',null,key),el('dd',null,valueNode(key,value))]));
+
+function sourceLinks(hit){
+  const links=[...entryOf(hit).src].flatMap(letter=>{
+    const repo=REPO_OF[letter];
+    const {url,sha}=index.repos[repo];
+    const path=`${index.folders[hit.vocab][repo]}/${encodeURIComponent(hit.id)}.json`;
+    return [' ',el('a',{href:`${url}/blob/${sha}/${path}`},`${url.split('/').pop()}/${path}`)];
+  });
+  return el('p',{class:'note'},'Source:',links);
+}
+
+function card(hit,...extra){
+  const entry=entryOf(hit);
+  return el('article',null,
+    el('h2',null,displayName(hit.vocab,hit.id),' ',badge(hit)),
+    el('div',{class:'note'},title(hit.vocab)),
+    fieldList(entry.data),
+    entry.replaced?el('details',null,el('summary',null,'WCRP-universe values replaced by CMIP7-CVs'),fieldList(entry.replaced)):null,
+    sourceLinks(hit),
+    extra);
+}
+
+// ---------- views ----------
+
+function brandedTable(ids){
+  const rows=ids.map(id=>{
+    const data=index.vocab.branded_variable[id].data;
+    return [queryLink(displayName('branded_variable',id)),badge({vocab:'branded_variable',id}),
+      (data.table_id||[]).join(', '),(data.frequency||[]).join(', '),data.realm||''];
+  });
+  return table(['branded variable','in','tables','frequencies','realm'],rows);
+}
+
+function labelTable(entry){
+  const rows=Object.entries(entry.labels||{}).map(([kind,label])=>[title(kind),queryLink(label.name),label.description]);
+  return [el('h3',null,'Branding suffix'),table(['label','value','description'],rows)];
+}
+
+function variableView(hit){
+  const ids=Object.keys(index.vocab.branded_variable).filter(
+    id=>index.vocab.branded_variable[id].data.variable_root_name?.toLowerCase()===hit.id);
+  return card(hit,el('h3',null,`Branded variants (${ids.length})`),ids.length?brandedTable(ids):null);
+}
+
+function vocabularyView(hit){
+  if(!FILTERS.includes(hit.vocab)) return card(hit);
+  const wanted=displayName(hit.vocab,hit.id);
+  const count=filterIds([[hit.vocab,wanted]]).length;
+  const link=el('a',{href:'?'+new URLSearchParams({[hit.vocab]:wanted})},`List the ${count} branded variables with this ${title(hit.vocab)}`);
+  return card(hit,count?el('p',null,link):null);
+}
+
+function entryView(hit){
+  if(hit.vocab==='variable') return variableView(hit);
+  if(hit.vocab==='branded_variable') return card(hit,labelTable(entryOf(hit)));
+  return vocabularyView(hit);
+}
+
+function compoundView(query){
+  const [tableName,variable,branding,frequency,region]=query.split('.');
+  const branded=find('branded_variable',`${variable}_${branding}`);
+  const explain=(vocab,value,field)=>{
+    const hit=find(vocab,value);
+    return [title(vocab),queryLink(value),hit?entryOf(hit).data[field]||'':'no record'];
+  };
+  const labels=branded?Object.values(entryOf(branded).labels||{}).map(l=>`${l.name}: ${l.description}`).join('\n'):'no record';
+  const rows=[
+    explain('table',tableName,'description'),
+    explain('variable',variable,'long_name'),
+    ['branding suffix',branding,el('span',{style:'white-space:pre-wrap'},labels)],
+    explain('frequency',frequency,'description'),
+    explain('region',region,'description')];
+  return [
+    el('h2',null,query),
+    compounds.has(query.toLowerCase())?null:el('p',null,'This is not a registered compound name. Its parts are explained below.'),
+    table(['part','value','meaning'],rows),
+    branded?entryView(branded):null];
+}
+
+function searchView(query){
+  if(compounds.has(query.toLowerCase())) return compoundView(query);
+  const hits=names.get(query.toLowerCase());
+  if(hits) return hits.map(entryView);
+  if(query.split('.').length===5) return compoundView(query);
+  const close=suggest(query,100);
+  if(!close.length) return el('p',null,`Nothing found for "${query}".`);
+  return [el('p',null,`No exact match for "${query}". Names containing it (up to 100):`),
+    el('ul',null,close.map(s=>el('li',null,queryLink(s.name),' ',el('span',{class:'note'},s.kind))))];
+}
+
+function homeView(){
+  const examples=['tas','tas_tavg-h2m-hm-is','atmos.tas.tavg-h2m-hm-is.mon.grl','mon','historical'];
+  const rows=Object.entries(index.vocab).map(([vocab,records])=>{
+    const total=Object.keys(records).length;
+    const cmip7=Object.values(records).filter(entry=>entry.src.includes('c')).length;
+    return [title(vocab),String(total),String(cmip7),String(total-cmip7)];
+  });
+  return [el('p',null,'Type a variable, branded variable, compound name, frequency, experiment or label. Examples: ',
+      examples.flatMap((example,i)=>[i?', ':'',queryLink(example)])),
+    table(['vocabulary','entries','CMIP7','universe only'],rows)];
+}
+
+// ---------- filters (reverse questions) ----------
+
+function filterValues(data,key){
+  if(key==='region') return (data.compound_name||[]).map(name=>name.split('.')[4]);
+  if(key==='table') return data.table_id||[];
+  return [data[key]??[]].flat();
+}
+
+// Branded variable ids matching every [key,value] pair
+function filterIds(chosen){
+  return Object.entries(index.vocab.branded_variable).filter(([,entry])=>chosen.every(([key,wanted])=>{
+    if(key==='cmip7') return entry.src.includes('c');
+    return filterValues(entry.data,key).some(v=>v.toLowerCase()===wanted.toLowerCase());
+  })).map(([id])=>id);
+}
+
+function filterView(chosen){
+  const ids=filterIds(chosen);
+  const roots=new Set(ids.map(id=>index.vocab.branded_variable[id].data.variable_root_name));
+  return [el('p',null,`${ids.length} branded variables of ${roots.size} root variables.`),brandedTable(ids)];
+}
+
+function buildFilters(){
+  const entries=Object.values(index.vocab.branded_variable);
+  const selects=FILTERS.map(key=>{
+    const values=[...new Set(entries.flatMap(entry=>filterValues(entry.data,key)))].sort();
+    const options=values.map(value=>{
+      const hit=find(key,value);
+      return el('option',{value},hit?displayName(key,hit.id):value);
+    });
+    return el('label',null,title(key),el('select',{name:key},el('option',{value:''},'any'),options));
+  });
+  const box=el('label',null,el('input',{type:'checkbox',name:'cmip7',value:'1'}),' CMIP7 only');
+  document.getElementById('filters').append(...selects,box);
+}
+
+function showChosenFilters(parameters){
+  for(const control of document.querySelectorAll('#filters select,#filters input')){
+    const value=parameters.get(control.name)||'';
+    if(control.type==='checkbox') control.checked=Boolean(value);
+    else control.value=[...control.options].find(o=>o.value.toLowerCase()===value.toLowerCase())?.value||'';
+  }
+}
+
+function filtersChanged(){
+  const parameters=new URLSearchParams();
+  for(const control of document.querySelectorAll('#filters select,#filters input')){
+    if(control.type==='checkbox'?control.checked:control.value) parameters.set(control.name,control.value);
+  }
+  go(parameters.toString()?'?'+parameters:'./');
+}
+
+// ---------- navigation ----------
+
+function render(){
+  const parameters=new URLSearchParams(location.search);
+  const query=(parameters.get('q')||'').trim();
+  const chosen=[...parameters].filter(([key,value])=>value&&(FILTERS.includes(key)||key==='cmip7'));
+  const view=query?searchView(query):chosen.length?filterView(chosen):homeView();
+  document.getElementById('results').replaceChildren(...[view].flat(2).filter(Boolean));
+  document.getElementById('query').value=query;
+  document.getElementById('suggestions').replaceChildren();
+  document.getElementById('filter-panel').open=chosen.length>0;
+  showChosenFilters(parameters);
+  document.title=(query?query+' - ':'')+'CMIP7 vocabulary lookup';
+}
+
+function go(url){
+  history.pushState(null,'',url);
+  render();
+  window.scrollTo(0,0);
+}
+
+function showSuggestions(){
+  const text=document.getElementById('query').value.trim();
+  const items=(text?suggest(text,12):[]).map(
+    s=>el('li',null,queryLink(s.name,`${s.name} (${s.kind})`)));
+  document.getElementById('suggestions').replaceChildren(...items);
+}
+
+function showBuild(){
+  const commits=Object.values(index.repos).flatMap(({url,sha})=>
+    [', ',url.split('/').pop(),' ',el('a',{href:`${url}/commit/${sha}`},sha)]);
+  document.getElementById('build').append(`Built ${index.built} from `,...commits.slice(1),'.');    // slice drops the leading comma
+}
+
+async function start(){
+  const response=await fetch('data/index.json',{cache:'no-cache'});
+  if(!response.ok) throw new Error(`data/index.json: HTTP ${response.status}`);
+  index=await response.json();
+  buildLookups();
+  buildFilters();
+  showBuild();
+  document.getElementById('query').addEventListener('input',showSuggestions);
+  document.getElementById('filters').addEventListener('change',filtersChanged);
+  document.getElementById('search').addEventListener('submit',event=>{
+    event.preventDefault();
+    const query=document.getElementById('query').value.trim();
+    go(query?'?q='+encodeURIComponent(query):'./');
+  });
+  document.addEventListener('click',event=>{
+    const link=event.target.closest('a');
+    const href=link?.getAttribute('href')||'';
+    if(!(href.startsWith('?')||href==='./')||event.ctrlKey||event.metaKey||event.shiftKey) return;
+    event.preventDefault();
+    go(href);
+  });
+  window.addEventListener('popstate',render);
+  render();
+}
+
+start().catch(error=>{
+  document.getElementById('results').textContent=`Could not load the index: ${error.message}`;
+});
+</script>
+</body>
+</html>

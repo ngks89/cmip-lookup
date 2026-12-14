@@ -1,0 +1,155 @@
+## Serve the repository locally and test the page in headless Firefox.
+## Usage: python check_site_browser.py screenshot_dir    (needs selenium, Firefox and a built index)
+import json
+import sys
+import threading
+
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'scripts'))
+
+import _cv_PATH as cp
+
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import quote
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.support.ui import Select,WebDriverWait
+
+screenshot_dir=Path(sys.argv[1]).resolve()
+
+## STATIC
+PHONE_WIDTH,PHONE_HEIGHT=390,844
+
+failures=[]
+
+## Print one result and remember it if it fails
+##
+## 14 Dec 2026
+
+def check(what,passed,found):
+    print(f'{"PASS" if passed else "FAIL"}  {what}: {found}')
+    if not passed:
+        failures.append(what)
+
+## Web server that does not log every request
+##
+## 14 Dec 2026
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+
+## Wait until the page has read the index
+##
+## 14 Dec 2026
+
+def wait_for_page(driver):
+    WebDriverWait(driver,30).until(lambda d: d.find_element(By.ID,'build').text)
+
+## Open the page with a URL query string and return the text of the results
+##
+## 14 Dec 2026
+
+def open_page(driver,site,search):
+    driver.get(site+search)
+    wait_for_page(driver)
+    return driver.find_element(By.ID,'results').text
+
+index=json.loads(cp.path_of_index().read_text(encoding='utf-8'))
+branded=index['vocab']['branded_variable']
+screenshot_dir.mkdir(parents=True,exist_ok=True)
+
+## served from the repository root, so the page sits under a sub-path as on GitHub Pages
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(cp.path_of_repo())))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+site=f'http://127.0.0.1:{server.server_port}/site/'
+print(f'testing {site}')
+
+options=webdriver.FirefoxOptions()
+options.add_argument('-headless')
+options.binary_location='/usr/bin/firefox'
+driver=webdriver.Firefox(options=options)
+driver.set_window_size(1100,900)
+
+n_tas=sum(entry['data']['variable_root_name']=='tas' for entry in branded.values())
+queries={
+    'tas':['Near-Surface Air Temperature',f'Branded variants ({n_tas})','tas_tavg-h2m-hm-is','air_temperature'],
+    'tas_tavg-h2m-hm-is':['area: time: mean where ice_sheet','Branding suffix','height2m','atmos.tas.tavg-h2m-hm-is.mon.grl',
+                          index['vocab']['area_label']['is']['data']['description']],
+    'atmos.tas.tavg-h2m-hm-is.mon.grl':['branding suffix','Near-Surface Air Temperature','Monthly samples','Greenland'],
+    'mon':['Monthly samples','frequency','branded variables with this frequency'],
+    'historical':['experiment','Simulation of the climate of the recent past','1850-01-01','CMIP7'],
+    'atmos.tas.tavg-h2m-hm-is.day.glb':['not a registered compound name',index['vocab']['region']['global']['data']['description']],
+    'TAS':['Near-Surface Air Temperature'],
+    'zzzqqq':['Nothing found for "zzzqqq".']}
+
+print('--- queries')
+for query,expected in queries.items():
+    text=open_page(driver,site,'?q='+quote(query))
+    missing=[words for words in expected if words not in text]
+    if '[object ' in text:
+        missing.append('(an unrendered "[object ...]" is on the page)')
+    check(f'?q={query} shows {len(expected)} expected texts',not missing,f'missing {missing}')
+    driver.save_full_page_screenshot(str(screenshot_dir/f'wide_{query}.png'))
+
+print('\n--- links, footer, suggestions, navigation and filters')
+open_page(driver,site,'?q=tas')
+rows=len(driver.find_elements(By.CSS_SELECTOR,'#results tbody tr'))
+check('variant table has one row per branded variant of tas',rows==n_tas,f'{rows} rows, {n_tas} in index')
+sha=index['repos']['cvs']['sha']
+source=f'https://github.com/WCRP-CMIP/CMIP7-CVs/blob/{sha}/variable/tas.json'
+check('source link points at the file at the built commit',bool(driver.find_elements(By.CSS_SELECTOR,f'a[href="{source}"]')),source)
+footer=driver.find_element(By.TAG_NAME,'footer').text
+shown=[repo['sha'] for repo in index['repos'].values()]+[index['built'],'CC BY 4.0']
+check('footer shows both commits, build date and licence',all(words in footer for words in shown),footer)
+
+driver.find_element(By.LINK_TEXT,'tas_tavg-h2m-hm-is').click()
+check('clicking a variant updates the URL',driver.current_url.endswith('?q=tas_tavg-h2m-hm-is'),driver.current_url)
+driver.back()
+check('back returns to tas',driver.current_url.endswith('?q=tas'),driver.current_url)
+
+box=driver.find_element(By.ID,'query')
+for typed,first_prefix in (('tas_tavg-h2','tas_tavg-h2'),('h2m-hm','')):
+    box.clear()
+    box.send_keys(typed)
+    items=[item.text for item in driver.find_elements(By.CSS_SELECTOR,'#suggestions li')]
+    passed=bool(items) and items[0].startswith(first_prefix) and all(typed in item.lower() for item in items)
+    check(f'typing "{typed}" suggests matching names',passed,items[:3])
+box.clear()
+box.send_keys('historical',Keys.ENTER)
+check('pressing Enter searches',driver.current_url.endswith('?q=historical'),driver.current_url)
+
+wanted=[]
+for rec_id,entry in branded.items():
+    data=entry['data']
+    if data.get('realm')=='atmos' and 'mon' in data.get('frequency',[]) and data['vertical_label']=='h2m':
+        wanted.append(rec_id)
+text=open_page(driver,site,'?realm=atmos&frequency=mon&vertical_label=h2m')
+rows=len(driver.find_elements(By.CSS_SELECTOR,'#results tbody tr'))
+check('monthly atmos variables with vertical label h2m',rows==len(wanted) and rows>0,f'{rows} rows, {len(wanted)} in index')
+driver.save_full_page_screenshot(str(screenshot_dir/'wide_filter.png'))
+Select(driver.find_element(By.NAME,'horizontal_label')).select_by_value('hm')
+check('choosing a filter updates the URL','horizontal_label=hm' in driver.current_url,driver.current_url)
+
+print(f'\n--- phone width ({PHONE_WIDTH} px, in a frame)')
+for search in ('','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?realm=atmos&frequency=mon'):
+    driver.get(site)
+    wait_for_page(driver)
+    driver.execute_script('document.body.style.padding="0";document.body.innerHTML="";'
+                          'const f=document.createElement("iframe");f.style.cssText=`border:0;width:${arguments[0]}px;height:${arguments[1]}px`;'
+                          'f.src=arguments[2];document.body.append(f);',PHONE_WIDTH,PHONE_HEIGHT,site+search)
+    frame=driver.find_element(By.TAG_NAME,'iframe')
+    driver.switch_to.frame(frame)
+    wait_for_page(driver)
+    width,needed=driver.execute_script('return [innerWidth,document.documentElement.scrollWidth]')
+    driver.switch_to.default_content()
+    check(f'{search or "home page"} does not scroll sideways',width==PHONE_WIDTH and needed<=width,f'window {width} px, content {needed} px')
+    frame.screenshot(str(screenshot_dir/f'phone_{search.lstrip("?").replace("&","_") or "home"}.png'))
+
+driver.quit()
+server.shutdown()
+print(f'\nscreenshots in {screenshot_dir}')
+print(f'{len(failures)} checks failed {failures if failures else ""}')
+sys.exit(1 if failures else 0)
