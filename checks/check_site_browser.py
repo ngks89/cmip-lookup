@@ -83,13 +83,15 @@ driver.set_window_size(1100,900)
 n_tas=sum(entry['data']['variable_root_name']=='tas' for entry in branded.values())
 queries={
     'tas':['Near-Surface Air Temperature',f'Branded variants ({n_tas})','tas_tavg-h2m-hm-is','air_temperature'],
-    'tas_tavg-h2m-hm-is':['area: time: mean where ice_sheet','Branding suffix','height2m','atmos.tas.tavg-h2m-hm-is.mon.grl',
+    'tas_tavg-h2m-hm-is':['area: time: mean where ice_sheet','Branding suffix','height2m','CMOR table entry','atmos.tas.tavg-h2m-hm-is.mon.grl',
                           index['vocab']['area_label']['is']['data']['description']],
     'atmos.tas.tavg-h2m-hm-is.mon.grl':['branding suffix','Near-Surface Air Temperature','Monthly samples','Greenland'],
     'mon':['Monthly samples','frequency','branded variables with this frequency'],
-    'historical':['experiment','Simulation of the climate of the recent past','1850-01-01','CMIP7'],
+    'historical':['experiment','Simulation of the climate of the recent past','2021-12-31','Different in CMIP6','2014'],
     'atmos.tas.tavg-h2m-hm-is.day.glb':['not a registered compound name',index['vocab']['region']['global']['data']['description']],
     'TAS':['Near-Surface Air Temperature'],
+    'Amon':['CMIP6Plus','CMIP6','not part of CMIP7'],
+    'access-esm1-6':['EMD','model',index['vocab']['model']['access-esm1-6']['data']['description'][:60]],
     'zzzqqq':['Nothing found for "zzzqqq".']}
 
 print('--- queries')
@@ -102,6 +104,11 @@ for query,expected in queries.items():
     driver.save_full_page_screenshot(str(screenshot_dir/f'wide_{query}.png'))
 
 print('\n--- links, footer, suggestions, navigation and filters')
+text=open_page(driver,site,'?q=tas')
+check('a project that only adds empty fields gets no section under tas','Different in' not in text,f'section shown: {"Different in" in text}')
+pair=index['vocab']['model']['access-esm1-6']['data']['coupled_components'][0]
+shown=f'({", ".join(pair)})'
+check('coupled components are shown as pairs',shown in open_page(driver,site,'?q=access-esm1-6'),f'expected "{shown}"')
 for query,expected in (('Amon',True),('atmos',False),('glb',False)):
     shown='not part of CMIP7' in open_page(driver,site,'?q='+query)
     check(f'?q={query} {"says" if expected else "does not say"} it is not part of CMIP7',shown==expected,f'note shown: {shown}')
@@ -122,12 +129,12 @@ check('variant table has one row per branded variant of tas',rows==n_tas,f'{rows
 realms=', '.join(as_list(branded['tas_tavg-h2m-hm-is']['data']['realm']))
 cell=driver.find_element(By.XPATH,'//tr[td[1]="tas_tavg-h2m-hm-is"]/td[last()]').text
 check('variant table separates the realms of a branded variable',cell==realms,f'"{cell}", index has "{realms}"')
-sha=index['repos']['cvs']['sha']
+sha=index['repos']['cmip7']['sha']
 source=f'https://github.com/WCRP-CMIP/CMIP7-CVs/blob/{sha}/variable/tas.json'
 check('source link points at the file at the built commit',bool(driver.find_elements(By.CSS_SELECTOR,f'a[href="{source}"]')),source)
 footer=driver.find_element(By.TAG_NAME,'footer').text
 shown=[repo['sha'] for repo in index['repos'].values()]+[index['built'],'CC BY 4.0']
-check('footer shows both commits, build date and licence',all(words in footer for words in shown),footer)
+check('footer shows every commit, build date and licences',all(words in footer for words in shown),footer)
 
 driver.find_element(By.LINK_TEXT,'tas_tavg-h2m-hm-is').click()
 check('clicking a variant updates the URL',driver.current_url.endswith('?q=tas_tavg-h2m-hm-is'),driver.current_url)
@@ -158,7 +165,7 @@ Select(driver.find_element(By.NAME,'horizontal_label')).select_by_value('hm')
 check('choosing a filter updates the URL','horizontal_label=hm' in driver.current_url,driver.current_url)
 
 print(f'\n--- phone width ({PHONE_WIDTH} px, in a frame)')
-for search in ('','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?realm=atmos&frequency=mon'):
+for search in ('','?q=access-esm1-6','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?realm=atmos&frequency=mon'):
     driver.get(site)
     wait_for_page(driver)
     driver.execute_script('document.body.style.padding="0";document.body.innerHTML="";'

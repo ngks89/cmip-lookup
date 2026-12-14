@@ -1,8 +1,9 @@
-## Functions to fetch the CV repos and merge their records into one index.
+## Functions to fetch the source repos and merge their records into one index.
 import json
 import subprocess
 
 ## STATIC
+PROJECTS=('cmip7','cmip6plus','cmip6','emd')    ## priority when more than one has a record
 LABEL_KINDS=('temporal_label','vertical_label','horizontal_label','area_label')
 COMPOUND_PARTS=('table','variable','branding','frequency','region')    ## order within a compound name
 
@@ -49,25 +50,41 @@ def load_folder(folder):
         records[path.stem]=record
     return records
 
-## Lay the CMIP7 records over the universe records with the same id
+## Lay the project records over the universe records with the same id
 ##
-## OUTPUT: {id: {'src': 'u', 'c' or 'uc', 'data': merged fields, 'replaced': universe values CMIP7 overrides}}
+## INPUT:
+## universe_records: {id: record}
+## project_records: {project: {id: record}}, highest priority first
+## OUTPUT: {id: {'src': repos holding it, 'data': universe fields with the first project's over them,
+##               'replaced': universe values that project overrides,
+##               'also': {later project: its fields that differ from data}}}
 ##
 ## 14 Dec 2026
 
-def merge_records(universe_records,cvs_records):
+def merge_records(universe_records,project_records):
+    rec_ids=set(universe_records)
+    for records in project_records.values():
+        rec_ids.update(records)
     merged={}
-    for rec_id in sorted(set(universe_records)|set(cvs_records)):
+    for rec_id in sorted(rec_ids):
         universe=universe_records.get(rec_id,{})
-        cvs=cvs_records.get(rec_id,{})
-        src=('u' if rec_id in universe_records else '')+('c' if rec_id in cvs_records else '')
-        entry={'src':src,'data':{**universe,**cvs}}
+        own={project:records[rec_id] for project,records in project_records.items() if rec_id in records}
+        primary=next(iter(own.values()),{})
+        src=['universe'] if rec_id in universe_records else []
+        entry={'src':src+list(own),'data':{**universe,**primary}}
         replaced={}
-        for key,value in cvs.items():
+        for key,value in primary.items():
             if key in universe and universe[key]!=value:
                 replaced[key]=universe[key]
         if replaced:
             entry['replaced']=replaced
+        also={}
+        for project,record in list(own.items())[1:]:
+            differing={key:value for key,value in record.items() if key not in entry['data'] or entry['data'][key]!=value}
+            if differing:
+                also[project]=differing
+        if also:
+            entry['also']=also
         merged[rec_id]=entry
     return merged
 
@@ -80,7 +97,7 @@ def merge_records(universe_records,cvs_records):
 def name_index(records):
     ids_by_name={}
     for in_cmip7 in (False,True):    ## later entries overwrite earlier ones
-        selected=[rec_id for rec_id,entry in records.items() if ('c' in entry['src'])==in_cmip7]
+        selected=[rec_id for rec_id,entry in records.items() if ('cmip7' in entry['src'])==in_cmip7]
         for rec_id in selected:
             drs_name=records[rec_id]['data'].get('drs_name')
             if drs_name:
@@ -146,11 +163,11 @@ def check_compound_names(vocab):
                 problems.append(f'{rec_id}: compound name "{name}" names another branded variable')
     return problems
 
-## Merge all configured vocabularies from the two clones
+## Merge all configured vocabularies from the clones
 ##
 ## INPUT:
-## clone_dir: folder holding the 'universe' and 'cvs' clones
-## folders: {vocabulary: {'universe': folder name, 'cvs': folder name}}
+## clone_dir: folder holding one clone per repo key
+## folders: {vocabulary: {repo key: folder name}}
 ## OUTPUT: {vocabulary: merged records}
 ##
 ## 14 Dec 2026
@@ -158,7 +175,49 @@ def check_compound_names(vocab):
 def build_vocab(clone_dir,folders):
     vocab={}
     for name,folder in folders.items():
-        universe_records=load_folder(clone_dir/'universe'/folder['universe'])
-        cvs_records=load_folder(clone_dir/'cvs'/folder['cvs'])
-        vocab[name]=merge_records(universe_records,cvs_records)
+        universe_records={}
+        if 'universe' in folder:
+            universe_records=load_folder(clone_dir/'universe'/folder['universe'])
+        project_records={}
+        for project in PROJECTS:
+            if project in folder:
+                project_records[project]=load_folder(clone_dir/project/folder[project])
+        vocab[name]=merge_records(universe_records,project_records)
     return vocab
+
+## Configured folders that hold no record, e.g. after a source repo renames one
+##
+## 14 Dec 2026
+
+def empty_folders(clone_dir,folders):
+    empty=[]
+    for folder in folders.values():
+        for repo,name in folder.items():
+            if not load_folder(clone_dir/repo/name):
+                empty.append(f'{repo}/{name}')
+    return empty
+
+## Attach the CMOR table entries to their branded variables
+##
+## INPUT:
+## vocab: merged vocabularies
+## table_dir: 'tables' folder of cmip7-cmor-tables
+## OUTPUT: list of messages for entries with no branded variable record
+## NOTE: only the tables CMIP7-CVs lists are variable tables (not grids, coordinates, ...)
+##
+## 14 Dec 2026
+
+def add_cmor_entries(vocab,table_dir):
+    cmip7_tables={rec_id for rec_id,entry in vocab['table'].items() if 'cmip7' in entry['src']}
+    problems=[]
+    for path in sorted(table_dir.glob('CMIP7_*.json')):
+        table=json.loads(path.read_text(encoding='utf-8'))
+        if table['Header'].get('table_id','').lower() not in cmip7_tables:
+            continue
+        for name,fields in table['variable_entry'].items():
+            entry=vocab['branded_variable'].get(name.lower())
+            if entry is None:
+                problems.append(f'{path.name}: "{name}" has no branded variable record')
+                continue
+            entry.setdefault('cmor',{})[path.name]=fields
+    return problems

@@ -7,6 +7,11 @@
 
 ## Decisions
 
+- 14 Dec 2026: added CMIP6_CVs, CMIP6Plus_CVs (`esgvoc` branches, same layout as CMIP7-CVs), cmip7-cmor-tables and Essential-Model-Documentation (`src-data`, where the model records are) (user asked). Open: EMD states no licence; ask before pushing.
+- 14 Dec 2026: projects are not merged with each other. Main fields are universe plus the first project (CMIP7, CMIP6Plus, CMIP6, EMD); other projects list what differs. Reason: CMIP6 and CMIP7 disagree, e.g. on `historical` dates.
+- 14 Dec 2026: CMOR table entries are attached to branded variables; `grids`, coordinate and formula files are left out. Two entries (`lat_ti`, `lon_ti`) have no branded variable.
+- 14 Dec 2026: EMD model ids use hyphens and universe ones underscores; they are left as separate entries rather than guessed to be the same.
+- 14 Dec 2026: repo key `cvs` renamed `cmip7`. The build now stops if a configured folder is empty.
 - 14 Dec 2026: a universe-only table, realm, frequency, label or region now says it is not part of CMIP7 and links the CMIP7 entries (user: `Amon` returned only `Amon`). Open: whether to add the CMIP6 to CMIP7 name mapping from the CMIP7 Data Request, a third source.
 - 14 Dec 2026: `reference` vocabulary added: newer CMIP7-CVs activities cite references by id instead of giving URLs.
 - 14 Dec 2026: latest CMIP7-CVs gives branded `realm` and `long_name` as lists and `comment` in place of `description`; the page accepts a value or a list.

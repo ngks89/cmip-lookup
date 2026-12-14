@@ -4,13 +4,13 @@ Only the user changes a `No` to `Yes`.
 
 | File | Verified | Machine check |
 |---|---|---|
-| `sources.json` | No | Built at latest `main`; earlier also at CMIP7-CVs `a58b199`. |
+| `sources.json` | No | Built with all six sources at their latest refs; `checks/check_build_index.py`. |
 | `scripts/_cv_PATH.py` | No | Used by the build and all three checks. |
 | `scripts/_cv_toolbox.py` | No | `checks/check_build_index.py`. |
 | `scripts/build_index.py` | No | `checks/check_build_index.py`; 0 unresolved references. |
 | `scripts/run.sh` | No | Not run (never submitted to Slurm; compute-node access to github.com untested). |
 | `site/index.html` | No | `checks/check_site_browser.py` (Firefox 153, wide and 390 px). |
-| `.github/workflows/pages.yml` | No | Ran on GitHub for `f2c3284`: success; `checks/check_live_site.py`. Weekly and manual triggers not yet run. |
+| `.github/workflows/pages.yml` | No | Ran on GitHub for `4817739`: success; `checks/check_live_site.py`. Weekly and manual triggers not yet run. |
 
 ## Checks
 

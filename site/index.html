@@ -51,9 +51,15 @@
 <main id="results"><p>Loading ...</p></main>
 <footer>
   <p>Content shown by this tool is derived from
-    <a href="https://github.com/WCRP-CMIP/WCRP-universe">WCRP-universe</a> and
-    <a href="https://github.com/WCRP-CMIP/CMIP7-CVs">CMIP7-CVs</a>, &copy; WCRP-CMIP, licensed
-    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+    <a href="https://github.com/WCRP-CMIP/WCRP-universe">WCRP-universe</a>,
+    <a href="https://github.com/WCRP-CMIP/CMIP7-CVs">CMIP7-CVs</a>,
+    <a href="https://github.com/WCRP-CMIP/CMIP6Plus_CVs">CMIP6Plus_CVs</a> and
+    <a href="https://github.com/WCRP-CMIP/CMIP6_CVs">CMIP6_CVs</a> (&copy; WCRP-CMIP, licensed
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>),
+    <a href="https://github.com/WCRP-CMIP/cmip7-cmor-tables">cmip7-cmor-tables</a> (&copy; 2025 Matthew Mizielinski,
+    <a href="data/LICENSE-cmor_tables.txt">BSD 3-Clause</a>) and
+    <a href="https://github.com/WCRP-CMIP/Essential-Model-Documentation">Essential-Model-Documentation</a>
+    (no licence stated in that repository).
     This tool reformats and merges it but does not change the source records.</p>
   <p id="build"></p>
 </footer>
@@ -61,10 +67,13 @@
 'use strict';
 
 const FILTERS=['realm','table','frequency','temporal_label','vertical_label','horizontal_label','area_label','region'];
-const LINKED_FIELDS=['activity','activity_id','area_label','compound_name','dimensions','experiments','frequency','horizontal_label',
-  'institution_id','organisation_id','parent_activity','parent_activity_id','parent_experiment','parent_experiment_id','realm','references',
-  'table_id','temporal_label','variable_entry','variable_root_name','vertical_label'];
-const REPO_OF={u:'universe',c:'cvs'};
+const LINKED_FIELDS=['activity','activity_id','area_label','calendar','compound_name','coupled_components','dimensions',
+  'dynamic_components','embedded_components','experiments','family','frequency','grid_mapping','grid_type',
+  'horizontal_computational_grid','horizontal_grid_cells','horizontal_label','horizontal_subgrids','institution_id','model_component',
+  'model_components','omitted_components','organisation_id','parent_activity','parent_activity_id','parent_experiment',
+  'parent_experiment_id','prescribed_components','realm','references','region','sub_experiment_id','table_id','temporal_label',
+  'variable_entry','variable_root_name','vertical_computational_grid','vertical_label'];
+const PROJECTS={cmip7:'CMIP7',cmip6plus:'CMIP6Plus',cmip6:'CMIP6',emd:'EMD'};
 
 let index;
 const names=new Map();      // lower-case id or drs_name -> [{vocab,id}]
@@ -74,7 +83,8 @@ let suggestable=[];         // [{name,kind}]
 // ---------- lookup ----------
 
 const entryOf=hit=>index.vocab[hit.vocab][hit.id];
-const isCmip7=hit=>entryOf(hit).src.includes('c');
+const isCmip7=hit=>entryOf(hit).src.includes('cmip7');
+const projectsOf=entry=>entry.src.filter(repo=>repo!=='universe');
 const displayName=(vocab,id)=>index.vocab[vocab][id].data.drs_name||id;
 const title=vocab=>vocab.replaceAll('_',' ');
 const asList=value=>[value??[]].flat();    // a field may be one value, a list or absent
@@ -125,42 +135,62 @@ const table=(headings,rows)=>el('div',{class:'scroll'},el('table',null,
   el('thead',null,el('tr',null,headings.map(h=>el('th',null,h)))),
   el('tbody',null,rows.map(cells=>el('tr',null,cells.map(c=>el('td',null,c)))))));
 
-const badge=hit=>el('span',{class:'badge'},isCmip7(hit)?'CMIP7':'universe only');
+function badges(hit){
+  const projects=projectsOf(entryOf(hit)).map(project=>PROJECTS[project]);
+  return (projects.length?projects:['universe only']).flatMap(name=>[el('span',{class:'badge'},name),' ']);
+}
 
 function valueNode(key,value){
   if(value===null) return 'null';
   if(Array.isArray(value)){
-    const items=value.flatMap((item,i)=>[i?', ':'',valueNode(key,item)]);
+    const items=value.flatMap((item,i)=>[i?', ':'',
+      Array.isArray(item)?el('span',null,'(',valueNode(key,item),')'):valueNode(key,item)]);    // brackets keep pairs apart
     if(value.length<=20) return el('span',null,items);
     return el('details',null,el('summary',null,`${value.length} items`),items);
   }
-  if(typeof value==='object') return JSON.stringify(value);
+  if(typeof value==='object') return fieldList(value);
   const text=String(value);
   if(/^https?:\/\/\S+$/.test(text)) return el('a',{href:text},text);
   const known=names.has(text.toLowerCase())||compounds.has(text.toLowerCase());
   return LINKED_FIELDS.includes(key)&&known?queryLink(text):text;
 }
 
-const fieldList=fields=>el('dl',null,Object.entries(fields).flatMap(
-  ([key,value])=>[el('dt',null,key),el('dd',null,valueNode(key,value))]));
+function fieldList(fields){
+  return el('dl',null,Object.entries(fields).flatMap(([key,value])=>[el('dt',null,key),el('dd',null,valueNode(key,value))]));
+}
+
+function fileLink(repo,path){
+  const {url,sha}=index.repos[repo];
+  return el('a',{href:`${url}/blob/${sha}/${path}`},`${url.split('/').pop()}/${path}`);
+}
 
 function sourceLinks(hit){
-  const links=[...entryOf(hit).src].flatMap(letter=>{
-    const repo=REPO_OF[letter];
-    const {url,sha}=index.repos[repo];
-    const path=`${index.folders[hit.vocab][repo]}/${encodeURIComponent(hit.id)}.json`;
-    return [' ',el('a',{href:`${url}/blob/${sha}/${path}`},`${url.split('/').pop()}/${path}`)];
-  });
+  const links=entryOf(hit).src.flatMap(
+    repo=>[' ',fileLink(repo,`${index.folders[hit.vocab][repo]}/${encodeURIComponent(hit.id)}.json`)]);
   return el('p',{class:'note'},'Source:',links);
 }
 
+const isBlank=value=>value===null||value===''||(Array.isArray(value)&&!value.length);
+
+// Sections for the fields a later project has that differ; an empty field nobody else has is left out
+function otherProjects(entry){
+  return Object.entries(entry.also||{}).flatMap(([project,fields])=>{
+    const shown=Object.entries(fields).filter(([key,value])=>key in entry.data||!isBlank(value));
+    return shown.length?[el('h3',null,`Different in ${PROJECTS[project]}`),fieldList(Object.fromEntries(shown))]:[];
+  });
+}
+
+// Fields come from the universe and the first project; other projects list what differs
 function card(hit,...extra){
   const entry=entryOf(hit);
+  const primary=PROJECTS[projectsOf(entry)[0]];
+  const others=otherProjects(entry);
   return el('article',null,
-    el('h2',null,displayName(hit.vocab,hit.id),' ',badge(hit)),
-    el('div',{class:'note'},title(hit.vocab)),
+    el('h2',null,displayName(hit.vocab,hit.id),' ',badges(hit)),
+    el('div',{class:'note'},title(hit.vocab),others.length?`. Main fields are those of ${primary}.`:''),
     fieldList(entry.data),
-    entry.replaced?el('details',null,el('summary',null,'WCRP-universe values replaced by CMIP7-CVs'),fieldList(entry.replaced)):null,
+    others,
+    entry.replaced?el('details',null,el('summary',null,`WCRP-universe values replaced by ${primary}`),fieldList(entry.replaced)):null,
     sourceLinks(hit),
     extra);
 }
@@ -170,7 +200,7 @@ function card(hit,...extra){
 function brandedTable(ids){
   const rows=ids.map(id=>{
     const data=index.vocab.branded_variable[id].data;
-    return [queryLink(displayName('branded_variable',id)),badge({vocab:'branded_variable',id}),
+    return [queryLink(displayName('branded_variable',id)),badges({vocab:'branded_variable',id}),
       asList(data.table_id).join(', '),asList(data.frequency).join(', '),asList(data.realm).join(', ')];
   });
   return table(['branded variable','in','tables','frequencies','realm'],rows);
@@ -179,6 +209,11 @@ function brandedTable(ids){
 function labelTable(entry){
   const rows=Object.entries(entry.labels||{}).map(([kind,label])=>[title(kind),queryLink(label.name),label.description]);
   return [el('h3',null,'Branding suffix'),table(['label','value','description'],rows)];
+}
+
+function cmorEntries(entry){
+  return Object.entries(entry.cmor||{}).map(([file,fields])=>[el('h3',null,'CMOR table entry'),fieldList(fields),
+    el('p',{class:'note'},'Source: ',fileLink('cmor_tables',`tables/${file}`))]);
 }
 
 function variableView(hit){
@@ -206,7 +241,7 @@ function vocabularyView(hit){
 
 function entryView(hit){
   if(hit.vocab==='variable') return variableView(hit);
-  if(hit.vocab==='branded_variable') return card(hit,labelTable(entryOf(hit)));
+  if(hit.vocab==='branded_variable') return card(hit,labelTable(entryOf(hit)),cmorEntries(entryOf(hit)));
   return vocabularyView(hit);
 }
 
@@ -245,13 +280,14 @@ function searchView(query){
 function homeView(){
   const examples=['tas','tas_tavg-h2m-hm-is','atmos.tas.tavg-h2m-hm-is.mon.grl','mon','historical'];
   const rows=Object.entries(index.vocab).map(([vocab,records])=>{
-    const total=Object.keys(records).length;
-    const cmip7=Object.values(records).filter(entry=>entry.src.includes('c')).length;
-    return [title(vocab),String(total),String(cmip7),String(total-cmip7)];
+    const entries=Object.values(records);
+    const counts=Object.keys(PROJECTS).map(project=>entries.filter(entry=>entry.src.includes(project)).length);
+    const universeOnly=entries.filter(entry=>!projectsOf(entry).length).length;
+    return [title(vocab),...[entries.length,...counts,universeOnly].map(String)];
   });
   return [el('p',null,'Type a variable, branded variable, compound name, frequency, experiment or label. Examples: ',
       examples.flatMap((example,i)=>[i?', ':'',queryLink(example)])),
-    table(['vocabulary','entries','CMIP7','universe only'],rows)];
+    table(['vocabulary','entries',...Object.values(PROJECTS),'universe only'],rows)];
 }
 
 // ---------- filters (reverse questions) ----------
@@ -265,7 +301,7 @@ function filterValues(data,key){
 // Branded variable ids matching every [key,value] pair
 function filterIds(chosen){
   return Object.entries(index.vocab.branded_variable).filter(([,entry])=>chosen.every(([key,wanted])=>{
-    if(key==='cmip7') return entry.src.includes('c');
+    if(key==='cmip7') return entry.src.includes('cmip7');
     return filterValues(entry.data,key).some(v=>v.toLowerCase()===wanted.toLowerCase());
   })).map(([id])=>id);
 }

@@ -1,12 +1,13 @@
 # cmip-lookup
 
-A static lookup page for the CMIP7 controlled vocabularies. Type a variable
-(`tas`), a branded variable (`tas_tavg-h2m-hm-is`), a compound name
-(`atmos.tas.tavg-h2m-hm-is.mon.grl`), a frequency, an experiment or a label and
-it shows the official record, with a link to the source file at the exact
-commit used. Filters answer reverse questions, such as which monthly
-atmosphere variables have a given vertical label. Entries are marked `CMIP7` or
-`universe only`.
+A static lookup page for the CMIP7 controlled vocabularies, with CMIP6,
+CMIP6Plus and model documentation beside them. Type a variable (`tas`), a
+branded variable (`tas_tavg-h2m-hm-is`), a compound name
+(`atmos.tas.tavg-h2m-hm-is.mon.grl`), a frequency, an experiment, a model or a
+label and it shows the official record, with links to the source files at the
+exact commits used. Filters answer reverse questions, such as which monthly
+atmosphere variables have a given vertical label. Each entry is marked with the
+projects that use it (`CMIP7`, `CMIP6Plus`, `CMIP6`, `EMD`) or `universe only`.
 
 Site: https://ngks89.github.io/cmip-lookup/
 
@@ -20,8 +21,9 @@ cd site && python3 -m http.server 8000  # then open http://localhost:8000/
 ```
 
 The repositories, their refs and the vocabularies to index are set in
-[sources.json](sources.json); both follow `main`. Other refs can be given for
-one build, universe first, for example to pin CMIP7-CVs while testing (a commit
+[sources.json](sources.json); each follows the latest state of its data branch.
+Universe and CMIP7 refs can be given for one build, for example to pin
+CMIP7-CVs while testing (a commit
 needs its full SHA):
 `python3 scripts/build_index.py main a58b199f1b377e2456c828a29380759da444376d`
 
@@ -41,23 +43,35 @@ In the GitHub repository set Settings > Pages > Source to **GitHub Actions**.
 
 - on every push to `main`, with the refs in `sources.json`;
 - by hand (Actions > Run workflow), optionally with other refs;
-- every Monday, against the latest `main` of both source repositories.
+- every Monday, against the latest state of every source repository.
 
 GitHub switches off scheduled workflows in a public repository
 after 60 days without activity; re-enable it in the Actions tab.
 
 ## Data
 
-Content shown by this tool is derived from
-[WCRP-universe](https://github.com/WCRP-CMIP/WCRP-universe) and
-[CMIP7-CVs](https://github.com/WCRP-CMIP/CMIP7-CVs), (c) WCRP-CMIP, licensed
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This tool reformats
-and merges it but does not change the source records.
+Content shown by this tool is derived from these repositories:
 
-Where both repositories have a record, the CMIP7-CVs fields are laid over the
-universe ones, and any universe value replaced in this way is still shown on the
-page. Errors in the records should be reported to the source repositories. The
-source files and the generated index are not stored in this repository.
+| Source | Branch | Licence |
+|---|---|---|
+| [WCRP-universe](https://github.com/WCRP-CMIP/WCRP-universe) | `main` | CC BY 4.0, (c) WCRP-CMIP |
+| [CMIP7-CVs](https://github.com/WCRP-CMIP/CMIP7-CVs) | `main` | CC BY 4.0, (c) WCRP-CMIP |
+| [CMIP6Plus_CVs](https://github.com/WCRP-CMIP/CMIP6Plus_CVs) | `esgvoc` | CC BY 4.0, (c) WCRP-CMIP |
+| [CMIP6_CVs](https://github.com/WCRP-CMIP/CMIP6_CVs) | `esgvoc` | CC BY 4.0, (c) WCRP-CMIP |
+| [cmip7-cmor-tables](https://github.com/WCRP-CMIP/cmip7-cmor-tables) | `main` | BSD 3-Clause, (c) 2025 Matthew Mizielinski |
+| [Essential-Model-Documentation](https://github.com/WCRP-CMIP/Essential-Model-Documentation) | `src-data` | no licence stated in that repository |
+
+The CC BY 4.0 licence is at
+[creativecommons.org](https://creativecommons.org/licenses/by/4.0/). The build
+publishes the BSD 3-Clause notice with the site. This tool reformats and merges
+the records but does not change the source records.
+
+The main fields of an entry are the universe ones with those of the first
+project that has it (CMIP7, then CMIP6Plus, CMIP6, EMD) laid over them. Where
+another project differs, its values are listed separately, and any universe
+value replaced is still shown. Errors in the records should be reported to the
+source repositories. The source files and the generated index are not stored in
+this repository.
 
 ## Licence
 
