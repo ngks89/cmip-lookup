@@ -1,7 +1,7 @@
 {
   "repos": {
     "universe": {"url": "https://github.com/WCRP-CMIP/WCRP-universe", "ref": "main"},
-    "cvs": {"url": "https://github.com/WCRP-CMIP/CMIP7-CVs", "ref": "a58b199f1b377e2456c828a29380759da444376d"}
+    "cvs": {"url": "https://github.com/WCRP-CMIP/CMIP7-CVs", "ref": "main"}
   },
   "vocabularies": {
     "variable": {"universe": "variable", "cvs": "variable"},
@@ -16,6 +16,7 @@
     "region": {"universe": "region", "cvs": "region"},
     "experiment": {"universe": "experiment", "cvs": "experiment"},
     "activity": {"universe": "activity", "cvs": "activity"},
+    "reference": {"universe": "reference", "cvs": "reference"},
     "data_coordinate": {"universe": "data_coordinate", "cvs": "data_coordinate"},
     "source": {"universe": "source", "cvs": "source"},
     "institution": {"universe": "institution", "cvs": "institution"}

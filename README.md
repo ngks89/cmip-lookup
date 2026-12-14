@@ -20,10 +20,10 @@ cd site && python3 -m http.server 8000  # then open http://localhost:8000/
 ```
 
 The repositories, their refs and the vocabularies to index are set in
-[sources.json](sources.json). CMIP7-CVs is pinned to a commit there for
-development and testing. Refs can also be given for one build, as
-`python3 scripts/build_index.py main main` (universe first; a commit needs its
-full SHA).
+[sources.json](sources.json); both follow `main`. Other refs can be given for
+one build, universe first, for example to pin CMIP7-CVs while testing (a commit
+needs its full SHA):
+`python3 scripts/build_index.py main a58b199f1b377e2456c828a29380759da444376d`
 
 Checks:
 
@@ -42,8 +42,7 @@ In the GitHub repository set Settings > Pages > Source to **GitHub Actions**.
 - by hand (Actions > Run workflow), optionally with other refs;
 - every Monday, against the latest `main` of both source repositories.
 
-A push therefore returns the site to the refs in `sources.json` until the next
-weekly build. GitHub switches off scheduled workflows in a public repository
+GitHub switches off scheduled workflows in a public repository
 after 60 days without activity; re-enable it in the Actions tab.
 
 ## Data

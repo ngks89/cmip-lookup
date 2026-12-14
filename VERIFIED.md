@@ -4,7 +4,7 @@ Only the user changes a `No` to `Yes`.
 
 | File | Verified | Machine check |
 |---|---|---|
-| `sources.json` | No | Both repos fetched and built at the pinned commit and at latest `main`. |
+| `sources.json` | No | Built at latest `main`; earlier also at CMIP7-CVs `a58b199`. |
 | `scripts/_cv_PATH.py` | No | Used by the build and all three checks. |
 | `scripts/_cv_toolbox.py` | No | `checks/check_build_index.py`. |
 | `scripts/build_index.py` | No | `checks/check_build_index.py`; 0 unresolved references. |

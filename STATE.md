@@ -6,7 +6,10 @@
 
 ## Decisions
 
-- 14 Dec 2026: push to `main` builds the refs in `sources.json` (CMIP7-CVs pinned); only the weekly run forces latest `main`. Reason: the instruction pins "for development and testing" and names latest `main` for the schedule only. Open: whether to set `cvs` to `main` before first deploy.
+- 14 Dec 2026: `reference` vocabulary added: newer CMIP7-CVs activities cite references by id instead of giving URLs.
+- 14 Dec 2026: latest CMIP7-CVs gives branded `realm` and `long_name` as lists and `comment` in place of `description`; the page accepts a value or a list.
+- 14 Dec 2026: `sources.json` now follows latest `main` for both repos (user: the site should show the latest available). Replaces the pin and the open question below.
+- 14 Dec 2026: push to `main` builds the refs in `sources.json`; the weekly run forces latest `main` whatever that file says.
 - 14 Dec 2026: vocabularies indexed are those listed in `sources.json`. Added to the ones asked for: `activity` and `data_coordinate` (experiments and dimensions refer to them), `source` and `institution` (common lookups). `grid_label`, grid and file-name vocabularies left out.
 - 14 Dec 2026: one `index.json` (5 MB, 0.43 MB gzipped), not split.
 - 14 Dec 2026: universe values that CMIP7-CVs overrides are kept in the index and shown, so source fields stay visible unchanged.

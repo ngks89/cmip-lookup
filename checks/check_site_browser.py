@@ -33,6 +33,13 @@ def check(what,passed,found):
     if not passed:
         failures.append(what)
 
+## A field that older CMIP7-CVs commits give as one string and newer ones as a list
+##
+## 14 Dec 2026
+
+def as_list(value):
+    return [value] if isinstance(value,str) else value
+
 ## Web server that does not log every request
 ##
 ## 14 Dec 2026
@@ -95,9 +102,18 @@ for query,expected in queries.items():
     driver.save_full_page_screenshot(str(screenshot_dir/f'wide_{query}.png'))
 
 print('\n--- links, footer, suggestions, navigation and filters')
+reference=index['vocab']['activity']['cmip']['data']['references'][0]
+open_page(driver,site,'?q=cmip')
+driver.find_element(By.LINK_TEXT,reference).click()
+doi=index['vocab']['reference'][reference]['data']['doi']
+text=driver.find_element(By.ID,'results').text
+check('a reference of activity cmip opens and shows its DOI',doi in text,f'{reference}: {doi}')
 open_page(driver,site,'?q=tas')
 rows=len(driver.find_elements(By.CSS_SELECTOR,'#results tbody tr'))
 check('variant table has one row per branded variant of tas',rows==n_tas,f'{rows} rows, {n_tas} in index')
+realms=', '.join(as_list(branded['tas_tavg-h2m-hm-is']['data']['realm']))
+cell=driver.find_element(By.XPATH,'//tr[td[1]="tas_tavg-h2m-hm-is"]/td[last()]').text
+check('variant table separates the realms of a branded variable',cell==realms,f'"{cell}", index has "{realms}"')
 sha=index['repos']['cvs']['sha']
 source=f'https://github.com/WCRP-CMIP/CMIP7-CVs/blob/{sha}/variable/tas.json'
 check('source link points at the file at the built commit',bool(driver.find_elements(By.CSS_SELECTOR,f'a[href="{source}"]')),source)
@@ -124,7 +140,7 @@ check('pressing Enter searches',driver.current_url.endswith('?q=historical'),dri
 wanted=[]
 for rec_id,entry in branded.items():
     data=entry['data']
-    if data.get('realm')=='atmos' and 'mon' in data.get('frequency',[]) and data['vertical_label']=='h2m':
+    if 'atmos' in as_list(data.get('realm',[])) and 'mon' in data.get('frequency',[]) and data['vertical_label']=='h2m':
         wanted.append(rec_id)
 text=open_page(driver,site,'?realm=atmos&frequency=mon&vertical_label=h2m')
 rows=len(driver.find_elements(By.CSS_SELECTOR,'#results tbody tr'))

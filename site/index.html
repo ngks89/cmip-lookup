@@ -62,7 +62,7 @@
 
 const FILTERS=['realm','table','frequency','temporal_label','vertical_label','horizontal_label','area_label','region'];
 const LINKED_FIELDS=['activity','activity_id','area_label','compound_name','dimensions','experiments','frequency','horizontal_label',
-  'institution_id','organisation_id','parent_activity','parent_activity_id','parent_experiment','parent_experiment_id','realm',
+  'institution_id','organisation_id','parent_activity','parent_activity_id','parent_experiment','parent_experiment_id','realm','references',
   'table_id','temporal_label','variable_entry','variable_root_name','vertical_label'];
 const REPO_OF={u:'universe',c:'cvs'};
 
@@ -77,6 +77,7 @@ const entryOf=hit=>index.vocab[hit.vocab][hit.id];
 const isCmip7=hit=>entryOf(hit).src.includes('c');
 const displayName=(vocab,id)=>index.vocab[vocab][id].data.drs_name||id;
 const title=vocab=>vocab.replaceAll('_',' ');
+const asList=value=>[value??[]].flat();    // a field may be one value, a list or absent
 
 function buildLookups(){
   for(const [vocab,records] of Object.entries(index.vocab)){
@@ -170,7 +171,7 @@ function brandedTable(ids){
   const rows=ids.map(id=>{
     const data=index.vocab.branded_variable[id].data;
     return [queryLink(displayName('branded_variable',id)),badge({vocab:'branded_variable',id}),
-      (data.table_id||[]).join(', '),(data.frequency||[]).join(', '),data.realm||''];
+      asList(data.table_id).join(', '),asList(data.frequency).join(', '),asList(data.realm).join(', ')];
   });
   return table(['branded variable','in','tables','frequencies','realm'],rows);
 }
@@ -249,7 +250,7 @@ function homeView(){
 function filterValues(data,key){
   if(key==='region') return (data.compound_name||[]).map(name=>name.split('.')[4]);
   if(key==='table') return data.table_id||[];
-  return [data[key]??[]].flat();
+  return asList(data[key]);
 }
 
 // Branded variable ids matching every [key,value] pair
