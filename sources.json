@@ -5,7 +5,8 @@
     "cmip6plus": {"url": "https://github.com/WCRP-CMIP/CMIP6Plus_CVs", "ref": "esgvoc", "licence": "CC BY 4.0"},
     "cmip6": {"url": "https://github.com/WCRP-CMIP/CMIP6_CVs", "ref": "esgvoc", "licence": "CC BY 4.0"},
     "emd": {"url": "https://github.com/WCRP-CMIP/Essential-Model-Documentation", "ref": "src-data", "licence": null},
-    "cmor_tables": {"url": "https://github.com/WCRP-CMIP/cmip7-cmor-tables", "ref": "main", "licence": "BSD 3-Clause", "licence_file": "LICENSE"}
+    "cmor_tables": {"url": "https://github.com/WCRP-CMIP/cmip7-cmor-tables", "ref": "main", "licence": "BSD 3-Clause", "licence_file": "LICENSE"},
+    "cmip6_tables": {"url": "https://github.com/PCMDI/cmip6-cmor-tables", "ref": "main", "licence": "BSD 3-Clause", "licence_file": "LICENSE.md"}
   },
   "vocabularies": {
     "variable": {"universe": "variable", "cmip7": "variable", "cmip6plus": "variable_id", "cmip6": "variable_id"},

@@ -87,10 +87,10 @@ queries={
                           index['vocab']['area_label']['is']['data']['description']],
     'atmos.tas.tavg-h2m-hm-is.mon.grl':['branding suffix','Near-Surface Air Temperature','Monthly samples','Greenland'],
     'mon':['Monthly samples','frequency','branded variables with this frequency'],
-    'historical':['experiment','Simulation of the climate of the recent past','2021-12-31','Different in CMIP6','2014'],
+    'historical':['experiment','Simulation of the climate of the recent past','2021-12-31','historical (CMIP7)','historical (CMIP6)','2014'],
     'atmos.tas.tavg-h2m-hm-is.day.glb':['not a registered compound name',index['vocab']['region']['global']['data']['description']],
     'TAS':['Near-Surface Air Temperature'],
-    'Amon':['CMIP6Plus','CMIP6','not part of CMIP7'],
+    'Amon':['CMIP6Plus','CMIP6','not part of CMIP7','CMIP6 table Amon: monthly and monthly climatology means of atmosphere and atmospheric chemistry variables','atmosChem','Monthly samples'],
     'access-esm1-6':['EMD','model',index['vocab']['model']['access-esm1-6']['data']['description'][:60]],
     'zzzqqq':['Nothing found for "zzzqqq".']}
 
@@ -104,8 +104,17 @@ for query,expected in queries.items():
     driver.save_full_page_screenshot(str(screenshot_dir/f'wide_{query}.png'))
 
 print('\n--- links, footer, suggestions, navigation and filters')
+open_page(driver,site,'?q=historical')
+cards={card.find_element(By.TAG_NAME,'h2').text:card.text for card in driver.find_elements(By.TAG_NAME,'article')}
+check('historical (CMIP7) and historical (CMIP6) are separate entries with their own end',
+      '2021-12-31' in cards['historical (CMIP7)'] and '2014' not in cards['historical (CMIP7)']
+      and '2014' in cards['historical (CMIP6)'] and '2021-12-31' not in cards['historical (CMIP6)'],list(cards))
 text=open_page(driver,site,'?q=tas')
-check('a project that only adds empty fields gets no section under tas','Different in' not in text,f'section shown: {"Different in" in text}')
+entries=len(driver.find_elements(By.TAG_NAME,'article'))
+check('tas, on which the projects agree, is one entry',entries==1,f'{entries} entries')
+omon=index['vocab']['table']['omon']['cmip6_table']
+line=f'({len(omon["variable_entry"])} variables, {omon["time_means"]} of them time means)'
+check('a table that is not all time means says how many are',line in open_page(driver,site,'?q=Omon'),line)
 pair=index['vocab']['model']['access-esm1-6']['data']['coupled_components'][0]
 shown=f'({", ".join(pair)})'
 check('coupled components are shown as pairs',shown in open_page(driver,site,'?q=access-esm1-6'),f'expected "{shown}"')

@@ -59,17 +59,17 @@ Content shown by this tool is derived from these repositories:
 | [CMIP6Plus_CVs](https://github.com/WCRP-CMIP/CMIP6Plus_CVs) | `esgvoc` | CC BY 4.0, (c) WCRP-CMIP |
 | [CMIP6_CVs](https://github.com/WCRP-CMIP/CMIP6_CVs) | `esgvoc` | CC BY 4.0, (c) WCRP-CMIP |
 | [cmip7-cmor-tables](https://github.com/WCRP-CMIP/cmip7-cmor-tables) | `main` | BSD 3-Clause, (c) 2025 Matthew Mizielinski |
+| [cmip6-cmor-tables](https://github.com/PCMDI/cmip6-cmor-tables) | `main` | BSD 3-Clause, (c) 2017 PCMDI |
 | [Essential-Model-Documentation](https://github.com/WCRP-CMIP/Essential-Model-Documentation) | `src-data` | no licence stated in that repository |
 
 The CC BY 4.0 licence is at
 [creativecommons.org](https://creativecommons.org/licenses/by/4.0/). The build
-publishes the BSD 3-Clause notice with the site. This tool reformats and merges
+publishes the BSD 3-Clause notices with the site. This tool reformats and merges
 the records but does not change the source records.
 
-The main fields of an entry are the universe ones with those of the first
-project that has it (CMIP7, then CMIP6Plus, CMIP6, EMD) laid over them. Where
-another project differs, its values are listed separately, and any universe
-value replaced is still shown. Errors in the records should be reported to the
+Each project's fields are laid over the universe ones. Where projects disagree,
+each gets its own entry, such as `historical (CMIP7)` and `historical (CMIP6)`,
+and any universe value a project replaces is still shown. Errors in the records should be reported to the
 source repositories. The source files and the generated index are not stored in
 this repository.
 

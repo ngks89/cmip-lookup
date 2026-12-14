@@ -28,6 +28,7 @@ if empty:
 vocab=ct.build_vocab(cp.path_of_source_clones(),config['vocabularies'])
 problems=ct.add_labels(vocab)+ct.check_compound_names(vocab)
 problems+=ct.add_cmor_entries(vocab,cp.path_of_source_clones()/'cmor_tables'/'tables')
+problems+=ct.add_cmip6_tables(vocab,cp.path_of_source_clones()/'cmip6_tables'/'Tables')
 
 index={'built':datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),'repos':repos,'folders':config['vocabularies'],'vocab':vocab}
 cp.path_of_index().parent.mkdir(parents=True,exist_ok=True)

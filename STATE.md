@@ -7,8 +7,10 @@
 
 ## Decisions
 
-- 14 Dec 2026: added CMIP6_CVs, CMIP6Plus_CVs (`esgvoc` branches, same layout as CMIP7-CVs), cmip7-cmor-tables and Essential-Model-Documentation (`src-data`, where the model records are) (user asked). Open: EMD states no licence; ask before pushing.
-- 14 Dec 2026: projects are not merged with each other. Main fields are universe plus the first project (CMIP7, CMIP6Plus, CMIP6, EMD); other projects list what differs. Reason: CMIP6 and CMIP7 disagree, e.g. on `historical` dates.
+- 14 Dec 2026: projects that disagree get separate entries (user). Two projects share an entry only if the later one states every field the first shows with the same value (`type` and JSON-LD keys aside); fields it adds are listed under its name.
+- 14 Dec 2026: CMIP6 table lines ("monthly means of ...") come from PCMDI/cmip6-cmor-tables, a seventh source (user asked `Amon` to say this; the CVs hold only the name). Realm codes are put into words in the page.
+- 14 Dec 2026: push everything, including EMD, which states no licence (user, after being told).
+- 14 Dec 2026: added CMIP6_CVs, CMIP6Plus_CVs (`esgvoc` branches, same layout as CMIP7-CVs), cmip7-cmor-tables and Essential-Model-Documentation (`src-data`, where the model records are) (user asked).
 - 14 Dec 2026: CMOR table entries are attached to branded variables; `grids`, coordinate and formula files are left out. Two entries (`lat_ti`, `lon_ti`) have no branded variable.
 - 14 Dec 2026: EMD model ids use hyphens and universe ones underscores; they are left as separate entries rather than guessed to be the same.
 - 14 Dec 2026: repo key `cvs` renamed `cmip7`. The build now stops if a configured folder is empty.

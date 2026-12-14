@@ -57,7 +57,9 @@
     <a href="https://github.com/WCRP-CMIP/CMIP6_CVs">CMIP6_CVs</a> (&copy; WCRP-CMIP, licensed
     <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>),
     <a href="https://github.com/WCRP-CMIP/cmip7-cmor-tables">cmip7-cmor-tables</a> (&copy; 2025 Matthew Mizielinski,
-    <a href="data/LICENSE-cmor_tables.txt">BSD 3-Clause</a>) and
+    <a href="data/LICENSE-cmor_tables.txt">BSD 3-Clause</a>),
+    <a href="https://github.com/PCMDI/cmip6-cmor-tables">cmip6-cmor-tables</a> (&copy; 2017 PCMDI,
+    <a href="data/LICENSE-cmip6_tables.txt">BSD 3-Clause</a>) and
     <a href="https://github.com/WCRP-CMIP/Essential-Model-Documentation">Essential-Model-Documentation</a>
     (no licence stated in that repository).
     This tool reformats and merges it but does not change the source records.</p>
@@ -164,35 +166,64 @@ function fileLink(repo,path){
   return el('a',{href:`${url}/blob/${sha}/${path}`},`${url.split('/').pop()}/${path}`);
 }
 
-function sourceLinks(hit){
-  const links=entryOf(hit).src.flatMap(
+function sourceLinks(hit,repos){
+  const links=repos.flatMap(
     repo=>[' ',fileLink(repo,`${index.folders[hit.vocab][repo]}/${encodeURIComponent(hit.id)}.json`)]);
   return el('p',{class:'note'},'Source:',links);
 }
 
-const isBlank=value=>value===null||value===''||(Array.isArray(value)&&!value.length);
-
-// Sections for the fields a later project has that differ; an empty field nobody else has is left out
-function otherProjects(entry){
-  return Object.entries(entry.also||{}).flatMap(([project,fields])=>{
-    const shown=Object.entries(fields).filter(([key,value])=>key in entry.data||!isBlank(value));
-    return shown.length?[el('h3',null,`Different in ${PROJECTS[project]}`),fieldList(Object.fromEntries(shown))]:[];
+// One entry per version: projects that disagree get their own. `extra` goes under the first
+function card(hit,...extra){
+  const entry=entryOf(hit);
+  const versions=[entry,...entry.others||[]];
+  return versions.map((version,i)=>{
+    const projects=version.projects.map(project=>PROJECTS[project]).join(', ');
+    const name=displayName(hit.vocab,hit.id);
+    const repos=entry.src.filter(repo=>repo==='universe'||version.projects.includes(repo));
+    const replaced=Object.keys(version.replaced).length;
+    return el('article',null,
+      el('h2',null,versions.length>1?`${name} (${projects})`:[name,' ',badges(hit)]),
+      el('div',{class:'note'},title(hit.vocab)),
+      version.projects.includes('cmip6')&&entry.cmip6_table?cmip6Table(hit,entry.cmip6_table):null,
+      fieldList(version.data),
+      Object.entries(version.extra||{}).map(([project,fields])=>[el('h3',null,`Also in ${PROJECTS[project]}`),fieldList(fields)]),
+      replaced?el('details',null,el('summary',null,`WCRP-universe values replaced by ${projects}`),fieldList(version.replaced)):null,
+      sourceLinks(hit,repos),
+      i?null:extra);
   });
 }
 
-// Fields come from the universe and the first project; other projects list what differs
-function card(hit,...extra){
-  const entry=entryOf(hit);
-  const primary=PROJECTS[projectsOf(entry)[0]];
-  const others=otherProjects(entry);
-  return el('article',null,
-    el('h2',null,displayName(hit.vocab,hit.id),' ',badges(hit)),
-    el('div',{class:'note'},title(hit.vocab),others.length?`. Main fields are those of ${primary}.`:''),
-    fieldList(entry.data),
-    others,
-    entry.replaced?el('details',null,el('summary',null,`WCRP-universe values replaced by ${primary}`),fieldList(entry.replaced)):null,
-    sourceLinks(hit),
-    extra);
+// Plain words for the realm codes
+const REALM_WORDS={atmos:'atmosphere',atmosChem:'atmospheric chemistry',aerosol:'aerosol',land:'land',landIce:'land ice',
+  ocean:'ocean',ocnBgchem:'ocean biogeochemistry',seaIce:'sea ice'};
+
+const listed=words=>words.length>1?`${words.slice(0,-1).join(', ')} and ${words.at(-1)}`:words.join('');
+
+// One line saying what a table holds, e.g. "monthly means of ocean variables (...)"
+function tableSummary({time_means,frequency,realm,variable_entry}){
+  const periods=frequency.map(code=>{
+    const record=find('frequency',code);
+    // "Monthly samples. Note that ..." gives "monthly"
+    return record?entryOf(record).data.description.split(/ samples| \(|\./)[0].toLowerCase():code;
+  });
+  const when=listed([...new Set(periods)]);
+  const what=listed(realm.map(code=>REALM_WORDS[code]||code));
+  const count=variable_entry.length;
+  if(time_means===count) return `${when} means of ${what} variables (${count} variables)`;
+  return `${when} ${what} variables (${count} variables, ${time_means} of them time means)`;
+}
+
+// What a CMIP6 table holds, from its CMOR table file
+function cmip6Table(hit,cmorTable){
+  const {file,frequency,realm,variable_entry}=cmorTable;
+  const name=displayName(hit.vocab,hit.id);
+  const meanings=frequency.map(code=>{
+    const record=find('frequency',code);
+    return `${code}: ${record?entryOf(record).data.description:'no record'}`;
+  });
+  return [el('p',null,el('strong',null,`CMIP6 table ${name}: ${tableSummary(cmorTable)}.`)),
+    fieldList({realm,frequency,'frequency meaning':meanings.join(' '),variable_entry}),
+    el('p',{class:'note'},'Source: ',fileLink('cmip6_tables',`Tables/${file}`))];
 }
 
 // ---------- views ----------
@@ -349,7 +380,7 @@ function render(){
   const query=(parameters.get('q')||'').trim();
   const chosen=[...parameters].filter(([key,value])=>value&&(FILTERS.includes(key)||key==='cmip7'));
   const view=query?searchView(query):chosen.length?filterView(chosen):homeView();
-  document.getElementById('results').replaceChildren(...[view].flat(2).filter(Boolean));
+  document.getElementById('results').replaceChildren(...[view].flat(Infinity).filter(Boolean));
   document.getElementById('query').value=query;
   document.getElementById('suggestions').replaceChildren();
   document.getElementById('filter-panel').open=chosen.length>0;
