@@ -2,7 +2,8 @@
 
 ## Progress
 
-- 14 Dec 2026: build script, page, workflow, README and checks written; build and checks pass on the pinned CMIP7-CVs commit and on the latest `main`. Not pushed; Pages not enabled.
+- 14 Dec 2026: pushed `f2c3284` to `main` (user asked); workflow run succeeded and https://ngks89.github.io/cmip-lookup/ matches the local build.
+- 14 Dec 2026: build script, page, workflow, README and checks written; build and checks pass on the pinned CMIP7-CVs commit and on the latest `main`.
 
 ## Decisions
 

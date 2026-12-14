@@ -8,7 +8,7 @@ commit used. Filters answer reverse questions, such as which monthly
 atmosphere variables have a given vertical label. Entries are marked `CMIP7` or
 `universe only`.
 
-Site (once Pages is enabled): https://ngks89.github.io/cmip-lookup/
+Site: https://ngks89.github.io/cmip-lookup/
 
 ## Build locally
 
@@ -31,6 +31,7 @@ Checks:
 python3 checks/check_build_index.py               # build functions and built index
 python3 checks/check_repo_files.py                # licence, attribution, no source data in git
 python3 checks/check_site_browser.py screenshots  # page in headless Firefox (Python 3.9+, selenium)
+python3 checks/check_live_site.py https://ngks89.github.io/cmip-lookup/  # published site matches this build
 ```
 
 ## Deploy

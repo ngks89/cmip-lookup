@@ -10,12 +10,13 @@ Only the user changes a `No` to `Yes`.
 | `scripts/build_index.py` | No | `checks/check_build_index.py`; 0 unresolved references. |
 | `scripts/run.sh` | No | Not run (never submitted to Slurm; compute-node access to github.com untested). |
 | `site/index.html` | No | `checks/check_site_browser.py` (Firefox 153, wide and 390 px). |
-| `.github/workflows/pages.yml` | No | YAML parses; not run on GitHub. |
+| `.github/workflows/pages.yml` | No | Ran on GitHub for `f2c3284`: success; `checks/check_live_site.py`. Weekly and manual triggers not yet run. |
 
 ## Checks
 
 | Script | What it tests |
 |---|---|
 | `checks/check_build_index.py` | Build functions, expected `tas` records, every record against its source files, references. |
+| `checks/check_live_site.py` | Published page and data are the same as the local ones. |
 | `checks/check_repo_files.py` | Licence, attribution, ignored paths, no copy of a source JSON file. |
 | `checks/check_site_browser.py` | Queries, links, suggestions, filters and phone width in headless Firefox. |
