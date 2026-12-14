@@ -102,6 +102,14 @@ for query,expected in queries.items():
     driver.save_full_page_screenshot(str(screenshot_dir/f'wide_{query}.png'))
 
 print('\n--- links, footer, suggestions, navigation and filters')
+for query,expected in (('Amon',True),('atmos',False),('glb',False)):
+    shown='not part of CMIP7' in open_page(driver,site,'?q='+query)
+    check(f'?q={query} {"says" if expected else "does not say"} it is not part of CMIP7',shown==expected,f'note shown: {shown}')
+open_page(driver,site,'?q=Amon')
+driver.find_element(By.LINK_TEXT,'atmos').click()
+check('the note under Amon links to the CMIP7 atmos table',driver.current_url.endswith('?q=atmos'),driver.current_url)
+open_page(driver,site,'?q=Amon')
+driver.save_full_page_screenshot(str(screenshot_dir/'wide_Amon.png'))
 reference=index['vocab']['activity']['cmip']['data']['references'][0]
 open_page(driver,site,'?q=cmip')
 driver.find_element(By.LINK_TEXT,reference).click()

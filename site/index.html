@@ -187,12 +187,21 @@ function variableView(hit){
   return card(hit,el('h3',null,`Branded variants (${ids.length})`),ids.length?brandedTable(ids):null);
 }
 
+// Said above a universe-only entry, which often has little more than its name
+function notInCmip7(vocab){
+  const ids=Object.keys(index.vocab[vocab]).filter(id=>isCmip7({vocab,id}));
+  const links=ids.flatMap((id,i)=>[i?', ':'',queryLink(displayName(vocab,id))]);
+  return el('p',null,`This ${title(vocab)} is not part of CMIP7. The CMIP7 entries of this kind are: `,links);
+}
+
 function vocabularyView(hit){
   if(!FILTERS.includes(hit.vocab)) return card(hit);
+  // no note if a CMIP7 entry has the same name, e.g. region glb
+  const note=isCmip7(find(hit.vocab,displayName(hit.vocab,hit.id)))?null:notInCmip7(hit.vocab);
   const wanted=displayName(hit.vocab,hit.id);
   const count=filterIds([[hit.vocab,wanted]]).length;
   const link=el('a',{href:'?'+new URLSearchParams({[hit.vocab]:wanted})},`List the ${count} branded variables with this ${title(hit.vocab)}`);
-  return card(hit,count?el('p',null,link):null);
+  return [note,card(hit,count?el('p',null,link):null)];
 }
 
 function entryView(hit){

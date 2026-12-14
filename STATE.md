@@ -7,6 +7,7 @@
 
 ## Decisions
 
+- 14 Dec 2026: a universe-only table, realm, frequency, label or region now says it is not part of CMIP7 and links the CMIP7 entries (user: `Amon` returned only `Amon`). Open: whether to add the CMIP6 to CMIP7 name mapping from the CMIP7 Data Request, a third source.
 - 14 Dec 2026: `reference` vocabulary added: newer CMIP7-CVs activities cite references by id instead of giving URLs.
 - 14 Dec 2026: latest CMIP7-CVs gives branded `realm` and `long_name` as lists and `comment` in place of `description`; the page accepts a value or a list.
 - 14 Dec 2026: `sources.json` now follows latest `main` for both repos (user: the site should show the latest available). Replaces the pin and the open question below.
