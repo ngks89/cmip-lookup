@@ -1,0 +1,23 @@
+{
+  "repos": {
+    "universe": {"url": "https://github.com/WCRP-CMIP/WCRP-universe", "ref": "main"},
+    "cvs": {"url": "https://github.com/WCRP-CMIP/CMIP7-CVs", "ref": "a58b199f1b377e2456c828a29380759da444376d"}
+  },
+  "vocabularies": {
+    "variable": {"universe": "variable", "cvs": "variable"},
+    "branded_variable": {"universe": "known_branded_variable", "cvs": "branded_variable"},
+    "temporal_label": {"universe": "temporal_label", "cvs": "temporal_label"},
+    "vertical_label": {"universe": "vertical_label", "cvs": "vertical_label"},
+    "horizontal_label": {"universe": "horizontal_label", "cvs": "horizontal_label"},
+    "area_label": {"universe": "area_label", "cvs": "area_label"},
+    "frequency": {"universe": "frequency", "cvs": "frequency"},
+    "realm": {"universe": "realm", "cvs": "realm"},
+    "table": {"universe": "table", "cvs": "table"},
+    "region": {"universe": "region", "cvs": "region"},
+    "experiment": {"universe": "experiment", "cvs": "experiment"},
+    "activity": {"universe": "activity", "cvs": "activity"},
+    "data_coordinate": {"universe": "data_coordinate", "cvs": "data_coordinate"},
+    "source": {"universe": "source", "cvs": "source"},
+    "institution": {"universe": "institution", "cvs": "institution"}
+  }
+}
