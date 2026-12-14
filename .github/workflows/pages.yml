@@ -1,0 +1,49 @@
+name: Build and deploy lookup site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      universe_ref:
+        description: WCRP-universe branch, tag or full SHA (empty = sources.json)
+        required: false
+      cvs_ref:
+        description: CMIP7-CVs branch, tag or full SHA (empty = sources.json)
+        required: false
+  schedule:
+    - cron: '17 5 * * 1' # Mondays 05:17 UTC, latest main of both repos
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      UNIVERSE_REF: ${{ github.event_name == 'schedule' && 'main' || inputs.universe_ref }}
+      CVS_REF: ${{ github.event_name == 'schedule' && 'main' || inputs.cvs_ref }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/build_index.py "$UNIVERSE_REF" "$CVS_REF"
+      - run: python3 checks/check_build_index.py
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
