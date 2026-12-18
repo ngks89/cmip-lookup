@@ -46,7 +46,7 @@
     <a href="?tab=contents" id="tab-contents">Contents</a>
   </nav>
   <form id="search" role="search">
-    <input type="search" id="query" aria-label="Search" placeholder="tas, tas_tavg-h2m-hm-is, mon, historical ..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input type="search" id="query" aria-label="Search" placeholder="tas, mon, historical or words such as sea ice thickness" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button>Search</button>
   </form>
   <ul id="suggestions"></ul>
@@ -83,11 +83,16 @@ const LINKED_FIELDS=['activity','activity_id','area_label','calendar','compound_
   'parent_experiment_id','prescribed_components','realm','references','region','sub_experiment_id','table_id','temporal_label',
   'variable_entry','variable_root_name','vertical_computational_grid','vertical_label'];
 const PROJECTS={cmip7:'CMIP7',cmip6plus:'CMIP6Plus',cmip6:'CMIP6',emd:'EMD'};
+const TEXT_HEAD=['long_name','standard_name','cf_standard_name','ui_label','label','label_extended'];    // words here count double
+const TEXT_BODY=['description','comment'];
+const TEXT_LIMIT=50;
+const SUMMARY_LENGTH=150;
 
 let index;
 const names=new Map();      // lower-case id or drs_name -> [{vocab,id}]
 const compounds=new Map();  // lower-case compound name -> branded variable id
 let suggestable=[];         // [{name,kind}]
+let describable=[];         // [{name,vocab,summary,head,body}], head and body as normalised words
 
 // ---------- lookup ----------
 
@@ -97,6 +102,7 @@ const projectsOf=entry=>entry.src.filter(repo=>repo!=='universe');
 const displayName=(vocab,id)=>index.vocab[vocab][id].data.drs_name||id;
 const title=vocab=>vocab.replaceAll('_',' ');
 const asList=value=>[value??[]].flat();    // a field may be one value, a list or absent
+const normalise=text=>` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')} `;    // ' air temperature ': a word start is ' '+word
 
 function buildLookups(){
   for(const [vocab,records] of Object.entries(index.vocab)){
@@ -107,6 +113,7 @@ function buildLookups(){
         names.get(key).push({vocab,id});
       }
       suggestable.push({name,kind:title(vocab)});
+      describable.push(describableOf(vocab,name,entry));
       for(const compound of entry.data.compound_name||[]){
         compounds.set(compound.toLowerCase(),id);
         suggestable.push({name:compound,kind:'compound name'});
@@ -114,6 +121,33 @@ function buildLookups(){
     }
   }
   suggestable.sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+// Words of the given fields in every version of an entry
+function wordsOf(entry,fields){
+  const datas=[entry,...entry.others||[]].map(version=>version.data);
+  return normalise(datas.flatMap(data=>fields.flatMap(field=>asList(data[field]))).join(' '));
+}
+
+function describableOf(vocab,name,entry){
+  const data=entry.data;
+  const text=asList(data.long_name).join('; ')||data.label||data.description||'';
+  const summary=text.length>SUMMARY_LENGTH?text.slice(0,SUMMARY_LENGTH)+'...':text;
+  return {name,vocab,summary,head:wordsOf(entry,TEXT_HEAD),body:wordsOf(entry,TEXT_BODY)};
+}
+
+// Entries in which every word of `text` starts a word of a name field (score 2) or of a description (score 1), best first.
+// The words together as one phrase in a name field add their number again.
+function describedBy(text){
+  const phrase=normalise(text).replace(/ +/g,' ');
+  const wanted=phrase.trim().split(' ').filter(Boolean);
+  const scored=[];
+  for(const item of describable){
+    const scores=wanted.map(word=>item.head.includes(' '+word)?2:item.body.includes(' '+word)?1:0);
+    const phraseBonus=item.head.includes(phrase)?wanted.length:0;
+    if(wanted.length&&scores.every(Boolean)) scored.push({item,score:scores.reduce((a,b)=>a+b)+phraseBonus});
+  }
+  return scored.sort((a,b)=>b.score-a.score).map(match=>match.item);    // stable sort: variables stay before branded variables
 }
 
 // Record of one vocabulary called `name`, CMIP7 first
@@ -310,14 +344,23 @@ function searchView(query){
   if(hits) return hits.map(entryView);
   if(query.split('.').length===5) return compoundView(query);
   const close=suggest(query,100);
-  if(!close.length) return el('p',null,`Nothing found for "${query}".`);
-  return [el('p',null,`No exact match for "${query}". Names containing it (up to 100):`),
-    el('ul',null,close.map(s=>el('li',null,queryLink(s.name),' ',el('span',{class:'note'},s.kind))))];
+  const described=describedBy(query);
+  if(!close.length&&!described.length) return el('p',null,`Nothing found for "${query}".`);
+  return [el('p',null,`No exact match for "${query}".`),
+    close.length?[el('p',null,'Names containing it (up to 100):'),
+      el('ul',null,close.map(s=>el('li',null,queryLink(s.name),' ',el('span',{class:'note'},s.kind))))]:null,
+    described.length?describedView(described):null];
+}
+
+function describedView(described){
+  const rows=described.slice(0,TEXT_LIMIT).map(item=>[queryLink(item.name),title(item.vocab),item.summary]);
+  return [el('p',null,`Entries described by all the words (best ${rows.length} of ${described.length}):`),
+    table(['name','kind','long name or description'],rows)];
 }
 
 function homeView(){
-  const examples=['tas','tas_tavg-h2m-hm-is','atmos.tas.tavg-h2m-hm-is.mon.grl','mon','historical'];
-  return el('p',null,'Type a variable, branded variable, compound name, frequency, experiment or label. Examples: ',
+  const examples=['tas','tas_tavg-h2m-hm-is','atmos.tas.tavg-h2m-hm-is.mon.grl','mon','historical','sea ice thickness'];
+  return el('p',null,'Type a variable, branded variable, compound name, frequency, experiment or label, or describe it in words. Examples: ',
     examples.flatMap((example,i)=>[i?', ':'',queryLink(example)]));
 }
 

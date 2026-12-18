@@ -5,7 +5,9 @@ and CMIP6) and model documentation. Type a variable (`tas`), a
 branded variable (`tas_tavg-h2m-hm-is`), a compound name
 (`atmos.tas.tavg-h2m-hm-is.mon.grl`), a frequency, an experiment, a model or a
 label and it shows the official record, with links to the source files at the
-exact commits used. Filters answer reverse questions, such as which monthly
+exact commits used. Plain words (`sea ice thickness`) list the entries whose
+long name, standard name or description contains all of them, best first.
+Filters answer reverse questions, such as which monthly
 atmosphere variables have a given vertical label. Each entry is marked with the
 projects that use it (`CMIP7`, `CMIP6Plus`, `CMIP6`, `EMD`) or `universe only`.
 

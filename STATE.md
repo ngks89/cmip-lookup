@@ -2,6 +2,7 @@
 
 ## Progress
 
+- 18 Dec 2026: plain-text search added to the page (local, not pushed); `checks/check_site_browser.py` passes with it (0 failed).
 - 14 Dec 2026: pushed `12f7bea` (new title, Contents tab); workflow succeeded and `checks/check_live_site.py` passed on the live site.
 - 14 Dec 2026: pushed `7450a8f` (seven sources, separate entries per project, CMIP6 table lines); workflow succeeded and `checks/check_live_site.py` passed on the live site.
 - 14 Dec 2026: pushed `f2c3284` to `main` (user asked); workflow run succeeded and https://ngks89.github.io/cmip-lookup/ matches the local build.
@@ -9,6 +10,7 @@
 
 ## Decisions
 
+- 18 Dec 2026: a query with no exact match also searches words (user asked for text to variable). Every word must start a word in a name field (`long_name`, `standard_name`, `cf_standard_name`, labels; score 2) or a description or comment (score 1); the whole phrase in a name field adds its word count. All vocabularies are searched, 50 best shown. Plain matching, no synonyms or stemming.
 - 14 Dec 2026: keep the weekly rebuild (Mondays 05:17 UTC); not changed to daily (user).
 - 14 Dec 2026: title is "CMIP vocabulary lookup", and the counts table moved to a "Contents" tab (`?tab=contents`) (user: more than CMIP7 is covered; the table adds little on the front page).
 - 14 Dec 2026: projects that disagree get separate entries (user). Two projects share an entry only if the later one states every field the first shows with the same value (`type` and JSON-LD keys aside); fields it adds are listed under its name.

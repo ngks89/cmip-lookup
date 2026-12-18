@@ -92,6 +92,8 @@ queries={
     'TAS':['Near-Surface Air Temperature'],
     'Amon':['CMIP6Plus','CMIP6','not part of CMIP7','CMIP6 table Amon: monthly and monthly climatology means of atmosphere and atmospheric chemistry variables','atmosChem','Monthly samples'],
     'access-esm1-6':['EMD','model',index['vocab']['model']['access-esm1-6']['data']['description'][:60]],
+    'sea ice thickness':['Entries described by all the words','sithick','Sea-Ice Thickness','branded variable'],
+    'near-surface air temperature':['Entries described by all the words','tas','Near-Surface Air Temperature'],
     'zzzqqq':['Nothing found for "zzzqqq".']}
 
 print('--- queries')
@@ -137,6 +139,9 @@ for query,expected in (('Amon',True),('atmos',False),('glb',False)):
 open_page(driver,site,'?q=Amon')
 driver.find_element(By.LINK_TEXT,'atmos').click()
 check('the note under Amon links to the CMIP7 atmos table',driver.current_url.endswith('?q=atmos'),driver.current_url)
+open_page(driver,site,'?q=sea ice thickness')
+driver.find_element(By.LINK_TEXT,'sithick').click()
+check('a result of a plain-text search opens its entry',driver.current_url.endswith('?q=sithick') and 'Sea-Ice Thickness' in driver.find_element(By.ID,'results').text,driver.current_url)
 open_page(driver,site,'?q=Amon')
 driver.save_full_page_screenshot(str(screenshot_dir/'wide_Amon.png'))
 reference=index['vocab']['activity']['cmip']['data']['references'][0]
@@ -187,7 +192,7 @@ Select(driver.find_element(By.NAME,'horizontal_label')).select_by_value('hm')
 check('choosing a filter updates the URL','horizontal_label=hm' in driver.current_url,driver.current_url)
 
 print(f'\n--- phone width ({PHONE_WIDTH} px, in a frame)')
-for search in ('','?tab=contents','?q=access-esm1-6','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?realm=atmos&frequency=mon'):
+for search in ('','?tab=contents','?q=access-esm1-6','?q=tas','?q=tas_tavg-h2m-hm-is','?q=atmos.tas.tavg-h2m-hm-is.mon.grl','?q=historical','?q=sea ice thickness','?realm=atmos&frequency=mon'):
     driver.get(site)
     wait_for_page(driver)
     driver.execute_script('document.body.style.padding="0";document.body.innerHTML="";'
